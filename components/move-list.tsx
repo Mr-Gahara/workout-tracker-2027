@@ -1,5 +1,4 @@
-import { Figure } from "@/components/figure";
-import { FIGURES } from "@/lib/figures";
+import { Motion } from "@/components/figure";
 import type { Move } from "@/lib/guide";
 
 type Props = { title: string; duration: string; moves: Move[]; legend: string; children: React.ReactNode };
@@ -12,7 +11,7 @@ export function MoveList({ title, duration, moves, legend, children }: Props) {
       <ol>
         {moves.map(({ name, dose, how }, i) => (
           <li key={name}>
-            <Figure frames={FIGURES[name] ?? []} />
+            <Motion name={name} />
             <div>
               <strong>{i + 1}. {name}</strong>
               <p>{dose}</p>

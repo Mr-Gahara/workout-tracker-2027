@@ -9,7 +9,9 @@ import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, target
 import { mealPlan } from "../lib/meals.ts";
 import { CYCLES, END, MUSCLES, PHASES, PLAN_START, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
 import { INITIAL, advance, buildSteps, parseDose, shownSeconds, trainedMuscles, type Player } from "../lib/player.ts";
+import { clipsFor } from "../lib/second-view.ts";
 import { dayStatus, itemTallies, monthlyPeriods, percent, streaks, tally, weeklyPeriods, type Checks } from "../lib/stats.ts";
+import { sameShape, timeline } from "../lib/tween.ts";
 import { workoutFor } from "../lib/workout.ts";
 
 test("hari berganti tepat 00.00 WIB", () => {
@@ -200,6 +202,29 @@ test("setiap gerakan punya cara dan gambar", () => {
   for (const session of SESSIONS.flat()) {
     for (const { name } of session.exercises) assert.ok(HOW_TO[name], name);
     if (session.cardio) assert.ok(HOW_TO[session.cardio.name]);
+  }
+});
+
+test("setiap gerakan bergerak dan terlihat dari dua sudut", () => {
+  for (const name of [...Object.keys(EXERCISE_FIGURES), ...Object.keys(FIGURES)]) {
+    const [first, second] = clipsFor(name);
+    assert.notEqual(first.angle, second.angle, name);
+    assert.equal(first.frames.length, second.frames.length, name);
+    for (const { frames, loop } of [first, second]) {
+      assert.ok(new Set(frames.map((frame) => JSON.stringify(frame))).size > 1, `${name} tidak bergerak`);
+      assert.equal(sameShape(frames).length, frames.length, name);
+      for (const { near, far = [] } of timeline(frames, loop).frames) {
+        for (const [x, y] of [...near, ...far].flat()) assert.ok(Number.isFinite(x) && Number.isFinite(y), name);
+      }
+    }
+  }
+});
+
+test("tidak ada gerakan yang butuh meja kokoh atau kembar dalam satu hari", () => {
+  for (const { exercises } of SESSIONS.flat()) {
+    const names = exercises.map(({ name }) => name);
+    assert.equal(new Set(names).size, names.length);
+    assert.ok(!names.some((name) => name.startsWith("Row Meja") || name === "Pike Push-up di Kursi"));
   }
 });
 

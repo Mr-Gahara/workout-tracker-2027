@@ -3,11 +3,11 @@
 
 import type { Frame, P } from "./pose.ts";
 
-const LEGS_FRONT: P[][] = [[[60, 62], [53, 81], [51, 100]], [[60, 62], [67, 81], [69, 100]]];
+const LEGS_FRONT: P[][] = [[[56, 62], [53, 81], [51, 100], [49, 103]], [[64, 62], [67, 81], [69, 100], [71, 103]]];
 const LEG: P[] = [[60, 62], [60, 81], [59, 100], [66, 100]];
 const front = (rest: Omit<Frame, "head" | "torso" | "near"> & { arms: P[][] }): Frame => {
   const { arms, ...other } = rest;
-  return { head: [60, 17], torso: [[60, 29], [60, 62]], near: [...arms, ...LEGS_FRONT], ...other };
+  return { head: [60, 17], face: "depan", torso: [[60, 29], [60, 62]], near: [...arms, ...LEGS_FRONT], ...other };
 };
 const side = (rest: Partial<Frame> & { near: P[][] }): Frame => ({ head: [61, 17], torso: [[60, 29], [60, 62]], ...rest });
 

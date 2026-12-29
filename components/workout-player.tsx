@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { toggleItem } from "@/app/actions";
 import { ExerciseGuide } from "@/components/exercise-guide";
-import { Drawing, Figure, motionFrames } from "@/components/figure";
+import { Motion } from "@/components/figure";
 import { EXERCISE_FIGURES } from "@/lib/exercise-figures";
-import { FIGURES } from "@/lib/figures";
 import { ITEM_LABEL, type ItemId, type Muscle } from "@/lib/plan";
 import { INITIAL, advance, shownSeconds, trainedMuscles, type Action, type Player, type Step, type StepKind } from "@/lib/player";
 
@@ -26,19 +25,6 @@ function restore(date: string, steps: Step[]): Player {
     // Penyimpanan diblokir atau rusak: mulai dari awal.
   }
   return INITIAL;
-}
-
-const framesOf = (name: string) => EXERCISE_FIGURES[name]?.frames ?? FIGURES[name] ?? [];
-
-/** Contoh gerakan yang bergerak terus. Posisi yang ditahan cukup satu gambar diam. */
-function Motion({ name }: { name: string }) {
-  const frames = framesOf(name);
-  const motion = motionFrames(frames);
-  return (
-    <div className="motion">
-      <Drawing frame={frames[0]} motion={motion.length > 0 ? motion : undefined} tall={EXERCISE_FIGURES[name]?.tall} />
-    </div>
-  );
 }
 
 type Props = { date: string; steps: Step[]; muscles: Muscle[] };
@@ -202,12 +188,9 @@ export function WorkoutPlayer({ date, steps, muscles }: Props) {
 
         <section className="section">
           {EXERCISE_FIGURES[step.name] ? (
-            <ExerciseGuide key={step.name} name={step.name} />
+            <ExerciseGuide key={step.name} name={step.name} motion={false} />
           ) : (
-            <>
-              <Figure frames={framesOf(step.name)} />
-              <p>{step.how}</p>
-            </>
+            <p>{step.how}</p>
           )}
           <details>
             <summary>Lihat semua langkah</summary>

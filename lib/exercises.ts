@@ -58,7 +58,7 @@ export const SESSIONS: Session[][] = [
         { name: "Row Tas Ransel", unit: "kali", reps: [8, 9, 11, 12, 13, 14] },
         { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [8, 9, 9, 10, 11, 12] },
         { name: "Superman", unit: "kali", reps: [8, 9, 11, 12, 13, 14] },
-        { name: "Pike Push-up di Kursi", unit: "kali", reps: [4, 5, 5, 6, 7, 8] },
+        { name: "Angkat Samping Botol", unit: "kali", reps: [8, 9, 9, 10, 11, 12] },
         { name: "Press Tas Ransel", unit: "kali", reps: [8, 9, 9, 10, 11, 12] },
         { name: "Plank", unit: "detik", reps: [20, 25, 25, 30, 35, 40] },
       ],
@@ -78,7 +78,7 @@ export const SESSIONS: Session[][] = [
       day: "Sabtu", weeks: "minggu 2 dan 4", target: "Bahu, core",
       cardio: { name: "Jalan Cepat", minutes: [10, 11, 12, 13, 14, 15] },
       exercises: [
-        { name: "Pike Push-up di Kursi", unit: "kali", reps: [4, 5, 6, 7, 7, 8] },
+        { name: "Angkat Samping Botol", unit: "kali", reps: [8, 9, 9, 10, 11, 12] },
         { name: "Press Tas Ransel", unit: "kali", reps: [8, 9, 10, 11, 11, 12] },
         { name: "Tap Bahu", unit: "kali per sisi", reps: [5, 6, 7, 8, 9, 10] },
         { name: "Plank", unit: "detik", reps: [20, 25, 30, 35, 35, 40] },
@@ -564,16 +564,16 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
     easier: "bantu dengan kaki",
     harder: "gerak lebih pelan",
   },
-  "Pike Push-up di Kursi": {
+  "Angkat Samping Botol": {
     muscle: "bahu",
-    how: "Tangan di kursi yang menempel ke dinding, pinggul tinggi, badan seperti huruf V terbalik. Turunkan kepala ke arah kursi, lalu dorong.",
-    easier: "turun setengah",
-    harder: "Pike Push-up",
+    how: "Berdiri, pegang satu botol air berisi di tiap tangan. Angkat kedua tangan ke samping sampai setinggi bahu, siku sedikit ditekuk, lalu turun pelan.",
+    easier: "botol lebih kecil atau setengah isi",
+    harder: "botol 1,5 liter penuh",
   },
   "Pike Push-up": {
     muscle: "bahu",
     how: "Tangan dan kaki di lantai, pinggul tinggi. Turunkan kepala pelan ke lantai di depan tangan, lalu dorong.",
-    easier: "Pike Push-up di Kursi",
+    easier: "turun setengah",
     harder: "Pike Push-up Kaki Naik",
   },
   "Pike Push-up Kaki Naik": {
