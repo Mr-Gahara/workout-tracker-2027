@@ -1,0 +1,88 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { appPassword, endSession, passwordMatches, requireLogin, startSession } from "@/lib/auth";
+import { now } from "@/lib/clock";
+import * as db from "@/lib/db";
+import { NOTE_MAX, parseCount, parseEstimate, parseWeight } from "@/lib/input";
+import { inRange, mondayOf, planFor, todayWib, type ItemId } from "@/lib/plan";
+
+export type Result = { ok: boolean; message: string };
+
+const MAX_FAILURES = 10;
+const DAY_CLOSED: Result = { ok: false, message: "Hari sudah berganti, jadi tidak bisa diisi lagi." };
+const fail = (message: string): Result => ({ ok: false, message });
+
+function saved(message = "Tersimpan."): Result {
+  revalidatePath("/", "layout");
+  return { ok: true, message };
+}
+
+export async function login(_: Result | null, form: FormData): Promise<Result> {
+  if (!appPassword()) return fail("APP_PASSWORD belum diatur, minimal 12 karakter.");
+  if ((await db.countLoginFailures()) >= MAX_FAILURES) {
+    return fail("Terlalu banyak percobaan. Coba lagi 15 menit lagi.");
+  }
+  if (!passwordMatches(String(form.get("password") ?? ""))) {
+    await db.addLoginFailure();
+    return fail("Password salah.");
+  }
+  await startSession();
+  redirect("/");
+}
+
+export async function logout() {
+  await endSession();
+  redirect("/login");
+}
+
+/** Hanya hari ini (WIB) yang bisa diisi. Tanggal dari browser cuma dicocokkan. */
+export async function toggleItem(date: string, item: ItemId, checked: boolean): Promise<Result> {
+  await requireLogin();
+  const today = todayWib(now());
+  if (date !== today) return DAY_CLOSED;
+  if (!planFor(today)?.items.includes(item)) return fail("Tidak ada di jadwal hari ini.");
+  await db.setCheck(today, item, checked === true);
+  return saved();
+}
+
+export async function saveNote(date: string, _: Result | null, form: FormData): Promise<Result> {
+  await requireLogin();
+  const today = todayWib(now());
+  if (date !== today || !inRange(today)) return DAY_CLOSED;
+  const body = String(form.get("note") ?? "").trim();
+  if (body.length > NOTE_MAX) return fail(`Catatan paling panjang ${NOTE_MAX} huruf.`);
+  await db.setNote(today, body);
+  return saved("Catatan tersimpan.");
+}
+
+export async function saveWeight(week: string, _: Result | null, form: FormData): Promise<Result> {
+  await requireLogin();
+  const today = todayWib(now());
+  if (!inRange(today) || week !== mondayOf(today)) return fail("Minggu sudah berganti. Muat ulang halaman.");
+  const kg = parseWeight(String(form.get("kg") ?? ""));
+  if (kg === null) return fail("Isi angka dalam kg, misalnya 60,5.");
+  await db.setWeight(week, kg);
+  return saved("Berat tersimpan.");
+}
+
+export async function saveTest(cycle: number, _: Result | null, form: FormData): Promise<Result> {
+  await requireLogin();
+  if (planFor(todayWib(now()))?.cycle !== cycle) return fail("Siklus sudah berganti. Muat ulang halaman.");
+  const read = (name: string) => parseCount(String(form.get(name) ?? ""));
+  const [pushup_knee, pushup, squat, plank] = ["pushup_knee", "pushup", "squat", "plank"].map(read);
+  if (pushup_knee === undefined || pushup === undefined || squat === undefined || plank === undefined) {
+    return fail("Isi dengan angka bulat.");
+  }
+  await db.setTest({ cycle, pushup_knee, pushup, squat, plank });
+  return saved("Hasil tes tersimpan.");
+}
+
+export async function saveEstimate(_: Result | null, form: FormData): Promise<Result> {
+  await requireLogin();
+  const estimate = parseEstimate(String(form.get("text") ?? ""));
+  if (!estimate) return fail("Belum terbaca. Tempel lengkap dari \"Siklus 1\" sampai \"Akhir\".");
+  await db.setEstimate(estimate);
+  return saved("Garis perkiraan tersimpan.");
+}

@@ -1,0 +1,131 @@
+import "server-only";
+import { Pool, type QueryResultRow } from "pg";
+import type { ItemId } from "./plan.ts";
+import type { Checks } from "./stats.ts";
+import type { Estimate } from "./input.ts";
+
+// Dikunci supaya dua permintaan pertama tidak membuat tabel bersamaan.
+const SCHEMA = `
+  SELECT pg_advisory_xact_lock(20270101);
+  CREATE TABLE IF NOT EXISTS checks (
+    date date NOT NULL,
+    item text NOT NULL,
+    checked_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (date, item)
+  );
+  CREATE TABLE IF NOT EXISTS notes (date date PRIMARY KEY, body text NOT NULL);
+  CREATE TABLE IF NOT EXISTS weights (week date PRIMARY KEY, kg numeric(5, 2) NOT NULL);
+  CREATE TABLE IF NOT EXISTS tests (
+    cycle int PRIMARY KEY,
+    pushup_knee int,
+    pushup int,
+    squat int,
+    plank int
+  );
+  CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value jsonb NOT NULL);
+  CREATE TABLE IF NOT EXISTS login_failures (at timestamptz NOT NULL DEFAULT now());
+`;
+
+const store = globalThis as unknown as { trackerPool?: Pool; trackerReady?: Promise<unknown> };
+
+async function query<T extends QueryResultRow>(sql: string, params: unknown[] = []) {
+  if (!store.trackerPool) {
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) throw new Error("DATABASE_URL belum diisi");
+    store.trackerPool = new Pool({ connectionString, max: 3, idleTimeoutMillis: 5_000 });
+    // Koneksi menganggur yang diputus server tidak boleh mematikan proses.
+    store.trackerPool.on("error", (error) => console.error("Koneksi database terputus:", error.message));
+  }
+  const pool = store.trackerPool;
+  store.trackerReady ??= pool.query(SCHEMA).catch((error) => {
+    store.trackerReady = undefined;
+    throw error;
+  });
+  await store.trackerReady;
+  return (await pool.query<T>(sql, params)).rows;
+}
+
+export async function getChecks(): Promise<Checks> {
+  const rows = await query<{ date: string; item: ItemId }>("SELECT date::text, item FROM checks");
+  const checks: Checks = {};
+  for (const { date, item } of rows) (checks[date] ??= []).push(item);
+  return checks;
+}
+
+export async function setCheck(date: string, item: ItemId, checked: boolean) {
+  await query(
+    checked
+      ? "INSERT INTO checks (date, item) VALUES ($1, $2) ON CONFLICT DO NOTHING"
+      : "DELETE FROM checks WHERE date = $1 AND item = $2",
+    [date, item],
+  );
+}
+
+export async function getNotes(): Promise<Record<string, string>> {
+  const rows = await query<{ date: string; body: string }>("SELECT date::text, body FROM notes");
+  return Object.fromEntries(rows.map((row) => [row.date, row.body]));
+}
+
+export async function setNote(date: string, body: string) {
+  if (body === "") return void (await query("DELETE FROM notes WHERE date = $1", [date]));
+  await query(
+    "INSERT INTO notes (date, body) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET body = EXCLUDED.body",
+    [date, body],
+  );
+}
+
+export type Weight = { week: string; kg: number };
+
+export const getWeights = () =>
+  query<Weight>("SELECT week::text, kg::float8 AS kg FROM weights ORDER BY week");
+
+export async function setWeight(week: string, kg: number) {
+  await query(
+    "INSERT INTO weights (week, kg) VALUES ($1, $2) ON CONFLICT (week) DO UPDATE SET kg = EXCLUDED.kg",
+    [week, kg],
+  );
+}
+
+export type CycleTest = {
+  cycle: number;
+  pushup_knee: number | null;
+  pushup: number | null;
+  squat: number | null;
+  plank: number | null;
+};
+
+export const getTests = () =>
+  query<CycleTest>("SELECT cycle, pushup_knee, pushup, squat, plank FROM tests ORDER BY cycle");
+
+export async function setTest(test: CycleTest) {
+  await query(
+    `INSERT INTO tests (cycle, pushup_knee, pushup, squat, plank) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (cycle) DO UPDATE SET pushup_knee = EXCLUDED.pushup_knee,
+       pushup = EXCLUDED.pushup, squat = EXCLUDED.squat, plank = EXCLUDED.plank`,
+    [test.cycle, test.pushup_knee, test.pushup, test.squat, test.plank],
+  );
+}
+
+export async function getEstimate(): Promise<Estimate | null> {
+  const rows = await query<{ value: Estimate }>("SELECT value FROM settings WHERE key = 'estimate'");
+  return rows[0]?.value ?? null;
+}
+
+export async function setEstimate(estimate: Estimate) {
+  await query(
+    "INSERT INTO settings (key, value) VALUES ('estimate', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    [JSON.stringify(estimate)],
+  );
+}
+
+export async function countLoginFailures(): Promise<number> {
+  const rows = await query<{ count: number }>(
+    "SELECT count(*)::int AS count FROM login_failures WHERE at > now() - interval '15 minutes'",
+  );
+  return rows[0].count;
+}
+
+export async function addLoginFailure() {
+  await query("DELETE FROM login_failures WHERE at < now() - interval '1 day'");
+  await query("INSERT INTO login_failures DEFAULT VALUES");
+}
