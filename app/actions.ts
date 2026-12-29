@@ -80,8 +80,10 @@ export async function saveTest(cycle: number, _: Result | null, form: FormData):
     return fail("Isi keempat angkanya. Kalau belum sanggup, isi 0.");
   }
   await db.setTest({ cycle, pushup_knee, pushup, squat, plank });
-  revalidatePath("/", "layout");
-  redirect("/badan#hasil");
+  const result = await saved("Hasil tes tersimpan. Perbandingannya ada di atas.");
+  // Popup hilang sesudah tersimpan, jadi hasilnya dibukakan.
+  if (form.has("popup")) redirect("/badan#hasil");
+  return result;
 }
 
 /** Target intake dan perkiraan berat ditempel sekaligus. Salah satu saja juga boleh. */

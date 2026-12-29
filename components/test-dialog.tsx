@@ -22,7 +22,7 @@ export function TestDialog({ cycle, mustFill }: { cycle: number; mustFill: boole
       <h3>{t("Cara melakukannya")}</h3>
       <TestSteps />
       <h3>{t("Isi hasilnya")}</h3>
-      <TestForm cycle={cycle} />
+      <TestForm cycle={cycle} popup />
     </Dialog>
   );
 }

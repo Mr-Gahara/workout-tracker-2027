@@ -13,11 +13,18 @@ export const TESTS: { name: TestName; label: string; unit: string }[] = [
   { name: "plank", label: "Plank", unit: "detik" },
 ];
 
+export const VERDICT = {
+  naik: "Naik dari siklus {cycle}. Latihanmu berhasil.",
+  campur: "Sebagian naik, sebagian turun dari siklus {cycle}.",
+  sama: "Belum naik dari siklus {cycle}. Ada yang perlu dibenahi.",
+  turun: "Turun dari siklus {cycle}. Ada yang perlu dibenahi.",
+};
+
 export type Tip = { text: string; values: Record<string, number> };
 export type Review = {
   cycle: number;
   previous: number;
-  verdict: "naik" | "sama" | "turun";
+  verdict: keyof typeof VERDICT;
   rows: { name: TestName; before: number | null; after: number | null; change: number | null }[];
   training: Tally;
   intake: Tally;
@@ -32,8 +39,8 @@ const isLow = (part: Tally) => (percent(part) ?? 100) < ENOUGH;
 const GROUPS: { tests: TestName[]; items: ItemId[]; missed: (part: Tally) => Tip; steady: Tip }[] = [
   {
     tests: ["pushup_knee", "pushup"], items: ["dada", "lengan"],
-    missed: (part) => tip("Push-up belum naik: latihan dada dan lengan baru selesai {done} dari {total}. Usahakan Senin dan Selasa tidak bolong.", part),
-    steady: tip("Push-up belum naik padahal latihannya rutin. Turun lebih pelan sampai dada dekat lantai. Kalau gerakannya mulai tidak rapi, pakai versi lebih mudah."),
+    missed: (part) => tip("Push-up masih kurang: latihan dada dan lengan baru selesai {done} dari {total}. Usahakan Senin dan Selasa tidak bolong.", part),
+    steady: tip("Push-up masih kurang padahal latihannya rutin. Turun lebih pelan sampai dada dekat lantai. Kalau gerakannya mulai tidak rapi, pakai versi lebih mudah."),
   },
   {
     tests: ["squat"], items: ["kaki"],
@@ -61,7 +68,7 @@ export function reviewTest(cycle: number, { tests, checks, weights, estimate, to
   });
   const up = rows.filter(({ change }) => change !== null && change > 0).length;
   const down = rows.filter(({ change }) => change !== null && change < 0).length;
-  const verdict = up > down ? "naik" : up < down ? "turun" : "sama";
+  const verdict = up > down ? "naik" : up < down ? "turun" : up > 0 ? "campur" : "sama";
 
   // Yang dinilai adalah latihan di antara dua tes.
   const from = CYCLES[last.cycle - 1].start;
@@ -74,7 +81,8 @@ export function reviewTest(cycle: number, { tests, checks, weights, estimate, to
   if (verdict === "naik") tips.push(tip("Lanjutkan cara latihanmu. Kalau semua set mulai terasa ringan, pakai versi lebih sulit."));
   for (const { tests: names, items, missed, steady } of GROUPS) {
     const changes = rows.filter(({ name, change }) => names.includes(name) && change !== null).map(({ change }) => change!);
-    if (changes.length === 0 || changes.some((change) => change > 0)) continue;
+    const improved = changes.some((change) => change > 0) && !changes.some((change) => change < 0);
+    if (changes.length === 0 || improved) continue;
     const part = count((item) => items.includes(item));
     tips.push(isLow(part) ? missed(part) : steady);
   }

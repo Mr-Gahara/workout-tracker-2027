@@ -8,6 +8,7 @@ import { guideFor } from "../lib/guide.ts";
 import { ID, decimal, doseText, translator } from "../lib/i18n.ts";
 import { mealPlan } from "../lib/meals.ts";
 import { ITEM_LABEL, MONTH_NAMES, PHASES, PLAN_START, addDays, dateRange, dayName, fullDate, planFor } from "../lib/plan.ts";
+import { TESTS, VERDICT } from "../lib/review.ts";
 import { clipsFor } from "../lib/second-view.ts";
 
 const en = translator("en");
@@ -58,7 +59,7 @@ test("semua teks punya terjemahan bahasa Inggris", () => {
     }
   }
   for (const { name, focus } of PHASES) add(name, focus);
-  add(...Object.values(ITEM_LABEL), ...Object.values(WORK_LABEL), ...MONTH_NAMES);
+  add(...Object.values(ITEM_LABEL), ...Object.values(WORK_LABEL), ...Object.values(VERDICT), ...TESTS.map(({ label }) => label), ...MONTH_NAMES);
 
   assert.deepEqual([...texts].filter((text) => !(text in EN)), []);
 });

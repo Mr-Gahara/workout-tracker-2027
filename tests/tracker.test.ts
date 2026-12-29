@@ -179,6 +179,12 @@ test("hasil tes dibandingkan dan sarannya sesuai data", () => {
   assert.ok(says(same, "Squat belum naik padahal latihannya rutin"));
   assert.ok(!says(same, "Target makan"));
 
+  const mixed = review([13, 1, 24, 25]);
+  assert.equal(mixed.verdict, "campur");
+  assert.ok(says(mixed, "Push-up masih kurang"));
+  assert.ok(says(mixed, "Plank belum naik"));
+  assert.ok(!says(mixed, "Squat"));
+
   const down = review([8, 1, 18, 25], (_, item) => item === "intake", 58);
   assert.equal(down.verdict, "turun");
   assert.ok(says(down, "Target makan baru tercapai"));

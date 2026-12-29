@@ -2,13 +2,7 @@
 
 import { useT } from "@/components/lang";
 import { decimal } from "@/lib/i18n";
-import { TESTS, type Review } from "@/lib/review";
-
-const VERDICT = {
-  naik: "Naik dari siklus {cycle}. Latihanmu berhasil.",
-  sama: "Belum naik dari siklus {cycle}. Ada yang perlu dibenahi.",
-  turun: "Turun dari siklus {cycle}. Ada yang perlu dibenahi.",
-};
+import { TESTS, VERDICT, type Review } from "@/lib/review";
 
 export function TestResult({ cycle, review }: { cycle: number; review: Review | null }) {
   const t = useT();

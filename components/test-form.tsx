@@ -9,10 +9,11 @@ import type { CycleTest } from "@/lib/db";
 import { TEST_WARMUP } from "@/lib/guide";
 import { TESTS } from "@/lib/review";
 
-export function TestForm({ cycle, test }: { cycle: number; test?: CycleTest }) {
+export function TestForm({ cycle, test, popup }: { cycle: number; test?: CycleTest; popup?: boolean }) {
   const t = useT();
   return (
     <SaveForm action={saveTest.bind(null, cycle)} button={t("Simpan hasil tes")}>
+      {popup && <input type="hidden" name="popup" value="1" />}
       <div className="fields">
         {TESTS.map(({ name, label, unit }) => (
           <label className="field" key={name}>
