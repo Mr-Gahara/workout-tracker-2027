@@ -159,7 +159,7 @@ test("setara makanan dan contoh sehari", () => {
   assert.match(carbs.equals[0], /^1050 g nasi/);
   assert.match(water.equals[0], /^12 gelas/);
   const day = sampleDay(target);
-  for (const [got, want, slack] of [[day.kcal, 3000, 150], [day.protein, 140, 5], [day.carbs, 420, 11], [day.fat, 80, 3]]) {
+  for (const [got, want, slack] of [[day.kcal, 3000, 100], [day.protein, 140, 5], [day.carbs, 420, 11], [day.fat, 80, 8]]) {
     assert.ok(Math.abs(got - want) <= slack, `${got} jauh dari ${want}`);
   }
 });

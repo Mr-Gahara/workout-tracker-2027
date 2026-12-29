@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 function describe(ms: number) {
@@ -11,19 +10,14 @@ function describe(ms: number) {
 
 /** Memakai jam server, jadi jam perangkat yang salah tidak berpengaruh. */
 export function Countdown({ lockAt, serverNow }: { lockAt: number; serverNow: number }) {
-  const router = useRouter();
   const [left, setLeft] = useState(lockAt - serverNow);
 
   useEffect(() => {
     const offset = serverNow - Date.now();
     const update = () => setLeft(lockAt - (Date.now() + offset));
     const timer = setInterval(update, 15_000);
-    const dayEnd = setTimeout(() => router.refresh(), Math.max(0, lockAt - serverNow) + 1_000);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(dayEnd);
-    };
-  }, [lockAt, serverNow, router]);
+    return () => clearInterval(timer);
+  }, [lockAt, serverNow]);
 
   return <p className={left < 2 * 3_600_000 ? "error" : "muted"}>Terkunci {describe(left)} lagi</p>;
 }

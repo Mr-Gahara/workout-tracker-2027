@@ -62,7 +62,7 @@ export function equivalents([kcal, protein, carbs, fat, fiber, water]: Target) {
 }
 
 /** Gabungan makanan sehari yang mendekati target. */
-export function sampleDay([, protein, carbs, fat]: Target) {
+export function sampleDay([kcal, protein, carbs, fat]: Target) {
   const portions: Record<FoodId, number> = { nasi: 0, ayam: 0, telur: 2, tempe: 2, sayur: 3, pisang: 3, minyak: 0 };
   const total = (key: "kcal" | "protein" | "carbs" | "fat") =>
     (Object.keys(portions) as FoodId[]).reduce((sum, id) => sum + portions[id] * FOODS[id][key], 0);
@@ -70,6 +70,8 @@ export function sampleDay([, protein, carbs, fat]: Target) {
   portions.nasi = Math.max(0, half((carbs - total("carbs")) / FOODS.nasi.carbs));
   portions.ayam = Math.max(0, Math.round((protein - total("protein")) / FOODS.ayam.protein));
   portions.minyak = Math.max(0, Math.round((fat - total("fat")) / FOODS.minyak.fat));
+  // Kelebihan kalori dipotong dari minyak, supaya proteinnya tetap cukup.
+  while (total("kcal") > kcal + 100 && portions.minyak > 0) portions.minyak -= 1;
 
   const count = (id: FoodId, unit: string, each = 1) => `${number(portions[id] * each)} ${unit}`;
   return {
