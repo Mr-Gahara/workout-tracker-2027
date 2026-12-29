@@ -12,8 +12,8 @@ import { now } from "@/lib/clock";
 import { getChecks, getDiet, getEstimate, getIntake, getMeals, getTests, getWeights } from "@/lib/db";
 import { calorieAdvice, caloriesAt, isFasting } from "@/lib/diet";
 import { decimal } from "@/lib/i18n";
-import { estimateAt, estimatePoints } from "@/lib/input";
-import { CYCLES, daysBetween, formatShort, fullDate, isWeighDay, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "@/lib/plan";
+import { NUTRIENTS, estimateAt, estimatePoints } from "@/lib/input";
+import { CYCLES, START, daysBetween, formatShort, fullDate, isWeighDay, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { TESTS, reviewTest } from "@/lib/review";
 import { openTestFirst } from "@/lib/test-week";
@@ -203,6 +203,31 @@ export default async function BodyPage() {
         { id: "data", label: "Data plan", content: (
       <section className="section">
         <h2>{t("Data plan")}</h2>
+        {(intake || estimate) && (
+          <div className="card section saved" id="tersimpan">
+            <h3>✓ {t(intake && estimate ? "Data plan sudah tersimpan" : intake ? "Baru target intake yang tersimpan" : "Baru perkiraan berat yang tersimpan")}</h3>
+            {intake && (
+              <>
+                <p>{t("Target intake siklus {cycle}:", { cycle: cycle ?? 1 })}</p>
+                <div className="scroll">
+                  <table>
+                    <thead><tr><th>{t("Hari")}</th>{NUTRIENTS.slice(0, 4).map(({ name, label, unit }) => <th key={name}>{t(label)} ({t(unit)})</th>)}</tr></thead>
+                    <tbody>
+                      {([["kardio", "Latihan dan kardio"], ["latihan", "Latihan"], ["rest", "Rest"]] as const).map(([kind, name]) => (
+                        <tr key={kind}>
+                          <td>{t(name)}</td>
+                          {intake[(cycle ?? 1) - 1][kind].slice(0, 4).map((value, i) => <td key={i}>{decimal(value, t)}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+            {estimate && <p>{t("Perkiraan berat: {from} kg di awal, {to} kg di akhir tahun.", { from: kg(estimate[0]), to: kg(estimate[estimate.length - 1]) })}</p>}
+            {today < START && <p className="muted">{t("Target dan menu makannya muncul di Hari ini, tab Makan, mulai 1 Januari.")}</p>}
+          </div>
+        )}
         <div className="cols">
           <div className="section">
             <h3>{t("Untuk apa?")}</h3>

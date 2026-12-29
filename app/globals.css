@@ -238,6 +238,8 @@ h4 { margin: 0; font-size: 1rem; }
 /* Makanan */
 .meals { list-style: none; padding: 0; display: grid; gap: 12px; }
 .meals > li { display: grid; gap: 10px; }
+.saved { border-color: var(--accent); }
+.saved h3 { color: var(--accent); }
 /* Di dalam card makan, centangannya tidak perlu kotak sendiri. */
 .meals .check { min-height: 0; padding: 0; background: none; border: 0; border-radius: 4px; }
 .meals .check strong { font-size: 1rem; }

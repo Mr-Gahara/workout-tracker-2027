@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { login } from "@/app/actions";
+import { PinInput } from "@/components/pin-input";
 import { SaveForm } from "@/components/save-form";
 import { Settings } from "@/components/settings";
 import { isLoggedIn } from "@/lib/auth";
@@ -14,8 +15,8 @@ export default async function LoginPage() {
       <h1>Workout 2027</h1>
       <SaveForm action={login} button={t("Masuk")}>
         <label className="field">
-          Password
-          <input type="password" name="password" autoComplete="current-password" required autoFocus />
+          {t("Password (angka)")}
+          <PinInput />
         </label>
       </SaveForm>
     </main>

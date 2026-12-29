@@ -5,12 +5,12 @@ import { redirect } from "next/navigation";
 
 const COOKIE = "sesi";
 const MAX_AGE = 400 * 24 * 60 * 60; // batas terlama yang diizinkan browser
-const MIN_LENGTH = 8;
 
 /** Password dari environment, atau null kalau belum diatur dengan benar. */
 export function appPassword(): string | null {
   const password = process.env.APP_PASSWORD ?? "";
-  return password.length >= MIN_LENGTH ? password : null;
+  // Kolom loginnya hanya menerima angka.
+  return /^\d{8,}$/.test(password) ? password : null;
 }
 
 function same(a: string, b: string) {

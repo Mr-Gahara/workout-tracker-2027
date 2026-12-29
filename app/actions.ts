@@ -30,7 +30,7 @@ async function saved(text = "Tersimpan."): Promise<Result> {
 }
 
 export async function login(_: Result | null, form: FormData): Promise<Result> {
-  if (!appPassword()) return fail("APP_PASSWORD belum diatur, minimal 8 karakter.");
+  if (!appPassword()) return fail("APP_PASSWORD belum diatur, minimal 8 angka.");
   if ((await db.countLoginFailures()) >= MAX_FAILURES) {
     return fail("Terlalu banyak percobaan. Coba lagi 15 menit lagi.");
   }
@@ -216,6 +216,7 @@ export async function savePlanData(_: Result | null, form: FormData): Promise<Re
   if (!intake && !estimate) return fail("Belum terbaca. Salin seluruh isi data-untuk-web.txt, lalu tempel lagi.");
   if (intake) await db.setIntake(intake);
   if (estimate) await db.setEstimate(estimate);
-  if (intake && estimate) return saved("Target intake dan Perkiraan berat tersimpan.");
-  return saved(intake ? "Target intake tersimpan." : "Perkiraan berat tersimpan.");
+  revalidatePath("/", "layout");
+  // Alamatnya dibuat selalu baru, supaya layar juga naik ke kartunya saat disimpan ulang.
+  redirect(`/badan?tab=data&simpan=${Date.now()}#tersimpan`);
 }
