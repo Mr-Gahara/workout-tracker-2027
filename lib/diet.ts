@@ -11,6 +11,8 @@ export type Diet = {
   /** Selisih kalori dari plan. */
   calories: Dated<number>;
   fasting: Dated<boolean>;
+  /** Berapa kali makan sehari. */
+  count?: Dated<number>;
   /** Tanggal timbangan yang sarannya dibiarkan. */
   ignored: string | null;
 };
@@ -21,6 +23,11 @@ const valueAt = <T>(list: Dated<T>, date: string, fallback: T): T => list.findLa
 const setFrom = <T>(list: Dated<T>, ...next: Dated<T>): Dated<T> => [...list.filter(({ from }) => from < next[0].from), ...next];
 
 export const caloriesAt = (diet: Diet, date: string) => valueAt(diet.calories, date, 0);
+export const MEAL_COUNTS = [2, 3, 4, 5];
+export const mealCount = (diet: Diet, date: string) => valueAt(diet.count ?? [], date, 3);
+export const setMealCount = (diet: Diet, today: string, value: number): Diet => ({
+  ...diet, count: setFrom(diet.count ?? [], { from: today, value }),
+});
 export const isFasting = (diet: Diet, date: string) => valueAt(diet.fasting, date, false);
 
 /** Target hari itu. Selisih kalori diambil dari karbo, supaya protein untuk otot tetap. */
@@ -62,8 +69,12 @@ export const setFasting = (diet: Diet, today: string, value: boolean): Diet => (
   ...diet, fasting: setFrom(diet.fasting, { from: today, value }),
 });
 
-// Lima waktu makan. Nomornya tetap saat mode puasa dinyalakan, jadi centangannya tidak hilang.
-export const SLOTS = [0, 1, 2, 3, 4];
+// Waktu makan bernomor 0 sampai 4. Nomornya tetap saat mode atau jumlah makan diganti, jadi centangannya tidak hilang.
+const SLOTS: Record<number, number[]> = { 2: [1, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3], 5: [0, 1, 2, 3, 4] };
+const FASTING_SLOTS: Record<number, number[]> = { ...SLOTS, 2: [0, 1] };
+/** Waktu makan yang dipakai di hari itu. */
+export const mealSlots = (fasting: boolean, count: number) => (fasting ? FASTING_SLOTS : SLOTS)[count];
+export const slotsAt = (diet: Diet, date: string) => mealSlots(isFasting(diet, date), mealCount(diet, date));
 /** Makan yang sudah dicentang, per tanggal. */
 export type Meals = Record<string, number[]>;
 export const mealNames = (fasting: boolean) =>
@@ -71,9 +82,8 @@ export const mealNames = (fasting: boolean) =>
     ? ["Sahur", "Makan berbuka", "Takjil", "Sesudah tarawih", "Sebelum tidur"]
     : ["Sarapan", "Makan siang", "Camilan sore", "Makan malam", "Sebelum tidur"];
 
-/** Intake yang dicentang langsung berarti kelima makan sudah. */
-export const mealsEaten = (checks: Checks, meals: Meals, date: string) =>
-  checks[date]?.includes("intake") ? SLOTS : meals[date] ?? [];
+export const mealsEaten = (diet: Diet, meals: Meals, date: string) =>
+  slotsAt(diet, date).filter((slot) => meals[date]?.includes(slot));
 
 const STEP = 150;
 const MAX = 450;
@@ -114,7 +124,7 @@ export function calorieAdvice({ diet, weights, checks, meals, estimate, today }:
   if (recent.every(({ kg }) => above(first.kg + MIN_GAIN, kg))) {
     const eaten = tally(checks, first.date, last.date, today, (item) => item === "intake");
     if ((percent(eaten) ?? 100) < ENOUGH) {
-      return { kind: "rutinkan", ...eaten, meal: mostMissed(checks, meals, first.date, last.date) };
+      return { kind: "rutinkan", ...eaten, meal: mostMissed(diet, checks, meals, first.date, last.date) };
     }
     if (now + STEP > MAX) return { kind: "dokter" };
     return { kind: "tambah", next: now + STEP, rate, doctor: now >= 2 * STEP || first.kg - last.kg >= 1 };
@@ -129,9 +139,9 @@ export function calorieAdvice({ diet, weights, checks, meals, estimate, today }:
 }
 
 /** Makan yang paling sering terlewat, atau null kalau tidak ada catatannya. */
-function mostMissed(checks: Checks, meals: Meals, from: string, to: string): number | null {
-  const days = dateRange(from, to).filter((date) => meals[date]?.length);
-  const missed = SLOTS.map((slot) => days.filter((date) => !mealsEaten(checks, meals, date).includes(slot)).length);
+function mostMissed(diet: Diet, checks: Checks, meals: Meals, from: string, to: string): number | null {
+  const days = dateRange(from, to).filter((date) => meals[date]?.length && !checks[date]?.includes("intake"));
+  const missed = [0, 1, 2, 3, 4].map((slot) => days.filter((date) => slotsAt(diet, date).includes(slot) && !meals[date].includes(slot)).length);
   const most = Math.max(...missed);
   return most > 0 ? missed.indexOf(most) : null;
 }

@@ -81,7 +81,7 @@ test("menu bahasa Inggris hanya memakai teks yang sudah diterjemahkan", () => {
       if (!(text in EN)) missing.add(text);
       return en(text, values);
     }, { lang: "en" as const });
-    mealPlan([2000, 100, 270, 60, 30, 2.5], seed, strict, seed % 2 === 1);
+    mealPlan([2000, 100, 270, 60, 30, 2.5], seed, strict, seed % 2 === 1, 2 + (seed % 4));
     assert.deepEqual([...missing], []);
   }
 });

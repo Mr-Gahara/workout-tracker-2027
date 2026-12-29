@@ -5,7 +5,7 @@ import { Periods } from "@/components/periods";
 import { Tabs } from "@/components/tabs";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getDiet, getIntake, getMeals, getNotes } from "@/lib/db";
+import { getChecks, getDiet, getEntries, getIntake, getMeals, getNotes } from "@/lib/db";
 import { ITEM_LABEL, START, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { itemTallies, monthlyPeriods, overallTally, percent, streaks, weeklyPeriods } from "@/lib/stats";
@@ -16,7 +16,7 @@ export default async function ProgressPage() {
   await openTestFirst();
   const t = await getT();
   const today = todayWib(now());
-  const [checks, notes, intake, diet, meals] = await Promise.all([getChecks(), getNotes(), getIntake(), getDiet(), getMeals()]);
+  const [checks, notes, intake, diet, meals, entries] = await Promise.all([getChecks(), getNotes(), getIntake(), getDiet(), getMeals(), getEntries()]);
   const { current, best } = streaks(checks, today);
   const overall = percent(overallTally(checks, today));
 
@@ -63,7 +63,7 @@ export default async function ProgressPage() {
         <section className="section">
           <h2>{t("Kalender")}</h2>
           <p className="muted">{t("Ketuk tanggal untuk melihat jadwal, target intake, dan hasilnya.")}</p>
-          <Calendar checks={checks} notes={notes} intake={intake} diet={diet} meals={meals} today={today} />
+          <Calendar checks={checks} notes={notes} intake={intake} diet={diet} meals={meals} entries={entries} today={today} />
         </section>
 
         <section className="actions">

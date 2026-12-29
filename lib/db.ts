@@ -2,7 +2,8 @@ import "server-only";
 import { Pool, type QueryResultRow } from "pg";
 import type { ItemId } from "./plan.ts";
 import type { Checks } from "./stats.ts";
-import { NO_DIET, SLOTS, type Diet, type Meals } from "./diet.ts";
+import { NO_DIET, type Diet, type Meals } from "./diet.ts";
+import type { Entries } from "./meals.ts";
 import type { Estimate, Intake } from "./input.ts";
 
 // Dikunci supaya dua permintaan pertama tidak membuat tabel bersamaan.
@@ -15,6 +16,7 @@ const SCHEMA = `
     PRIMARY KEY (date, item)
   );
   CREATE TABLE IF NOT EXISTS meals (date date PRIMARY KEY, slots int[] NOT NULL);
+  CREATE TABLE IF NOT EXISTS meal_entries (date date NOT NULL, slot int NOT NULL, amounts float8[] NOT NULL, PRIMARY KEY (date, slot));
   CREATE TABLE IF NOT EXISTS notes (date date PRIMARY KEY, body text NOT NULL);
   CREATE TABLE IF NOT EXISTS weigh_ins (date date PRIMARY KEY, kg numeric(5, 2) NOT NULL);
   CREATE TABLE IF NOT EXISTS tests (
@@ -68,13 +70,26 @@ export async function getMeals(): Promise<Meals> {
   return Object.fromEntries(rows.map((row) => [row.date, row.slots]));
 }
 
-/** Intake ikut tercentang kalau semua makan sudah, dan sebaliknya. */
 export async function setMeals(date: string, slots: number[]) {
   await query(
     "INSERT INTO meals (date, slots) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET slots = EXCLUDED.slots",
     [date, slots],
   );
-  await setCheck(date, "intake", slots.length === SLOTS.length);
+}
+
+export async function getEntries(): Promise<Entries> {
+  const rows = await query<{ date: string; slot: number; amounts: number[] }>("SELECT date::text, slot, amounts FROM meal_entries");
+  const entries: Entries = {};
+  for (const { date, slot, amounts } of rows) (entries[date] ??= {})[slot] = amounts;
+  return entries;
+}
+
+export async function setEntry(date: string, slot: number, amounts: number[] | null) {
+  if (!amounts) return void (await query("DELETE FROM meal_entries WHERE date = $1 AND slot = $2", [date, slot]));
+  await query(
+    "INSERT INTO meal_entries (date, slot, amounts) VALUES ($1, $2, $3) ON CONFLICT (date, slot) DO UPDATE SET amounts = EXCLUDED.amounts",
+    [date, slot, amounts],
+  );
 }
 
 export async function getNotes(): Promise<Record<string, string>> {

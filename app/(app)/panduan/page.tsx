@@ -44,6 +44,8 @@ export default async function GuidePage() {
               <section className="section">
                 <h2>{t("Kalau susah makan banyak")}</h2>
                 {list(
+                  t("Baru sanggup 2–3 kali makan? Tidak apa-apa, yang dinilai total seharinya. Pilih jumlahnya di Hari ini, tab Makan."),
+                  t("Tambah satu camilan kecil dulu, misalnya telur rebus atau susu. Kalau sudah terbiasa, naikkan jumlah makannya."),
                   t("Nyalakan **mode naik bertahap** di Hari ini, tab Makan, supaya porsinya naik pelan-pelan."),
                   t("Minum setelah makan, bukan sebelumnya. Air membuat perut cepat penuh."),
                   t("Kalau sudah kenyang, tambah yang padat kalori, bukan nasi satu piring lagi."),

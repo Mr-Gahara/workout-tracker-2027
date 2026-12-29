@@ -17,6 +17,21 @@ export function parseCount(text: string): number | null | undefined {
   return /^\d{1,4}$/.test(clean) ? Number(clean) : undefined;
 }
 
+/** Batas wajar untuk sekali makan, berurutan sesuai NUTRIENTS. */
+const MEAL_MAX = [5000, 500, 1000, 500, 200, 10];
+
+/** Isian satu makan. Yang kosong dihitung 0, dan null kalau semuanya kosong atau ada yang tidak wajar. */
+export function parseMeal(texts: string[]): number[] | null {
+  const clean = texts.map((text) => text.trim().replace(",", "."));
+  if (clean.every((text) => text === "")) return null;
+  if (!clean.every((text, i) => text === "" || (/^\d{1,4}(\.\d{1,2})?$/.test(text) && Number(text) <= MEAL_MAX[i]))) return null;
+  const values = clean.map(Number);
+  const [, protein, carbs, fat] = values;
+  // 1 g protein atau karbo 4 kkal, 1 g lemak 9 kkal.
+  if (clean[0] === "") values[0] = Math.round(protein * 4 + carbs * 4 + fat * 9);
+  return values;
+}
+
 /** Perkiraan berat di awal tiap siklus, ditambah berat akhir di posisi terakhir. */
 export type Estimate = number[];
 

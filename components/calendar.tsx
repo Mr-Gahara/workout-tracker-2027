@@ -5,8 +5,9 @@ import { useT } from "@/components/lang";
 import {
   END, ITEM_LABEL, MONTH_NAMES, START, addDays, dateRange, fullDate, planFor, weekday,
 } from "@/lib/plan";
-import { SLOTS, dietTarget, isFasting, mealNames, mealsEaten, type Diet, type Meals } from "@/lib/diet";
+import { dietTarget, isFasting, mealCount, mealNames, mealsEaten, slotsAt, type Diet, type Meals } from "@/lib/diet";
 import type { Intake } from "@/lib/input";
+import { dayTotal, menuSeed, type Entries } from "@/lib/meals";
 import { dayStatus, type Checks, type DayStatus } from "@/lib/stats";
 
 const STATUS_LABEL: Record<DayStatus, string> = {
@@ -19,9 +20,9 @@ const STATUS_LABEL: Record<DayStatus, string> = {
 
 const MONTHS = Object.entries(Object.groupBy(dateRange(START, END), (date) => date.slice(0, 7)));
 
-type Props = { checks: Checks; notes: Record<string, string>; intake: Intake | null; diet: Diet; meals: Meals; today: string };
+type Props = { checks: Checks; notes: Record<string, string>; intake: Intake | null; diet: Diet; meals: Meals; entries: Entries; today: string };
 
-export function Calendar({ checks, notes, intake, diet, meals, today }: Props) {
+export function Calendar({ checks, notes, intake, diet, meals, entries, today }: Props) {
   const t = useT();
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -68,7 +69,8 @@ export function Calendar({ checks, notes, intake, diet, meals, today }: Props) {
           note={notes[selected]}
           intake={intake}
           diet={diet}
-          eaten={meals[selected] ? mealsEaten(checks, meals, selected) : []}
+          eaten={mealsEaten(diet, meals, selected)}
+          entries={entries[selected] ?? {}}
           onMove={setSelected}
         />
       )}
@@ -84,13 +86,18 @@ type DetailProps = {
   intake: Intake | null;
   diet: Diet;
   eaten: number[];
+  entries: Record<number, number[]>;
   onMove: (date: string | null) => void;
 };
 
-function Detail({ date, status, checked, note, intake, diet, eaten, onMove }: DetailProps) {
+function Detail({ date, status, checked, note, intake, diet, eaten, entries, onMove }: DetailProps) {
   const t = useT();
   const plan = planFor(date)!;
   const target = intake && dietTarget(intake, diet, plan);
+  const missed = slotsAt(diet, date).filter((slot) => !eaten.includes(slot));
+  const total = target && eaten.length > 0
+    ? dayTotal({ target, seed: menuSeed(date), fasting: isFasting(diet, date), count: mealCount(diet, date), eaten, entries })
+    : null;
   return (
     <div className="detail" aria-live="polite">
       <div className="detail-head">
@@ -108,9 +115,9 @@ function Detail({ date, status, checked, note, intake, diet, eaten, onMove }: De
           </li>
         ))}
       </ul>
-      {eaten.length > 0 && eaten.length < SLOTS.length && (
+      {eaten.length > 0 && missed.length > 0 && (
         <p className="small muted">
-          {t("Makan yang terlewat: {names}", { names: SLOTS.filter((slot) => !eaten.includes(slot)).map((slot) => t(mealNames(isFasting(diet, date))[slot]).toLowerCase()).join(", ") })}
+          {t("Makan yang terlewat: {names}", { names: missed.map((slot) => t(mealNames(isFasting(diet, date))[slot]).toLowerCase()).join(", ") })}
         </p>
       )}
       {target && (
@@ -118,6 +125,7 @@ function Detail({ date, status, checked, note, intake, diet, eaten, onMove }: De
           {t("Target {kcal} kkal, protein {protein} g, karbo {carbs} g, lemak {fat} g", { kcal: target[0], protein: target[1], carbs: target[2], fat: target[3] })}
         </p>
       )}
+      {total && <p className="small muted">{t("Yang masuk sekitar {kcal} kkal, protein {protein} g", { kcal: total[0], protein: total[1] })}</p>}
       {note && <p className="note">{note}</p>}
       <div className="pair">
         <button className="button plain" disabled={date === START} onClick={() => onMove(addDays(date, -1))}>{t("Sebelumnya")}</button>

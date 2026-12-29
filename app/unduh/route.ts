@@ -1,7 +1,8 @@
 import { isLoggedIn } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getDiet, getMeals, getNotes, getTests, getWeights } from "@/lib/db";
-import { SLOTS, caloriesAt, isFasting, mealNames, mealsEaten } from "@/lib/diet";
+import { getChecks, getDiet, getEntries, getMeals, getNotes, getTests, getWeights } from "@/lib/db";
+import { caloriesAt, isFasting, mealNames, slotsAt } from "@/lib/diet";
+import { NUTRIENTS } from "@/lib/input";
 import { END, ITEM_LABEL, START, dateRange, planFor, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 
@@ -16,8 +17,8 @@ export async function GET() {
   const t = await getT();
   if (!(await isLoggedIn())) return new Response(t("Harus masuk dulu."), { status: 401 });
   const today = todayWib(now());
-  const [checks, notes, weights, tests, meals, diet] = await Promise.all([
-    getChecks(), getNotes(), getWeights(), getTests(), getMeals(), getDiet(),
+  const [checks, notes, weights, tests, meals, diet, entries] = await Promise.all([
+    getChecks(), getNotes(), getWeights(), getTests(), getMeals(), getDiet(), getEntries(),
   ]);
 
   const rows: (string | number)[][] = [[t("tanggal"), t("jenis"), t("nama"), t("nilai")]];
@@ -26,8 +27,11 @@ export async function GET() {
       rows.push([date, t("centang"), t(ITEM_LABEL[item]), t(checks[date]?.includes(item) ? "sudah" : "belum")]);
     }
     if (meals[date]) {
-      const eaten = mealsEaten(checks, meals, date);
-      for (const slot of SLOTS) rows.push([date, t("makan"), t(mealNames(isFasting(diet, date))[slot]), t(eaten.includes(slot) ? "sudah" : "belum")]);
+      for (const slot of slotsAt(diet, date)) {
+        const name = t(mealNames(isFasting(diet, date))[slot]);
+        rows.push([date, t("makan"), name, t(meals[date].includes(slot) ? "sudah" : "belum")]);
+        entries[date]?.[slot]?.forEach((value, i) => rows.push([date, name, `${t(NUTRIENTS[i].label)} (${t(NUTRIENTS[i].unit)})`, value]));
+      }
     }
     if (caloriesAt(diet, date) !== 0) rows.push([date, t("target"), t("Selisih kalori dari plan"), caloriesAt(diet, date)]);
     if (notes[date]) rows.push([date, t("catatan"), t("Catatan"), notes[date]]);

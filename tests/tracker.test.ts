@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { NO_DIET, SLOTS, calorieAdvice, caloriesAt, dietTarget, isFasting, rampEnd, setCalories, setFasting, startRamp, stopRamp, type Diet } from "../lib/diet.ts";
+import { NO_DIET, calorieAdvice, caloriesAt, dietTarget, isFasting, mealCount, mealSlots, mealsEaten, rampEnd, setCalories, setFasting, setMealCount, startRamp, stopRamp, type Diet } from "../lib/diet.ts";
 import { EXERCISE_FIGURES } from "../lib/exercise-figures.ts";
 import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
 import { FIGURES } from "../lib/figures.ts";
 import { equivalents } from "../lib/food.ts";
 import { guideFor } from "../lib/guide.ts";
-import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
-import { mealPlan } from "../lib/meals.ts";
+import { estimateAt, parseCount, parseEstimate, parseIntake, parseMeal, parseWeight, targetFor } from "../lib/input.ts";
+import { dayDone, dayTotal, mealPlan } from "../lib/meals.ts";
 import { CYCLES, END, MUSCLES, PHASES, PLAN_START, START, addDays, dateRange, dayName, isTestDeadline, isWeighDay, lockTime, mondayOf, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "../lib/plan.ts";
 import { INITIAL, advance, buildSteps, parseDose, shownSeconds, trainedMuscles, type Player } from "../lib/player.ts";
 import { reviewTest } from "../lib/review.ts";
@@ -226,9 +226,10 @@ test("setara makanan", () => {
 
 test("menu sehari mendekati target untuk semua variasi", () => {
   for (const target of [[3000, 140, 420, 80, 30, 3], [2000, 80, 270, 60, 25, 2], [1700, 80, 195, 60, 25, 2], [2740, 80, 455, 60, 25, 2]]) {
-    for (let seed = 0; seed < 180; seed++) {
-      const plan = mealPlan(target, seed % 90, undefined, seed >= 90);
-      assert.deepEqual(plan.meals.map(({ slot }) => slot).sort(), SLOTS);
+    for (let seed = 0; seed < 720; seed++) {
+      const [fasting, count] = [seed % 180 >= 90, 2 + Math.floor(seed / 180)];
+      const plan = mealPlan(target, seed % 90, undefined, fasting, count);
+      assert.deepEqual(plan.meals.map(({ slot }) => slot).sort(), mealSlots(fasting, count));
       assert.deepEqual(plan.meals.map(({ time }) => time), plan.meals.map(({ time }) => time).sort());
       const total = plan.meals.reduce((sum, meal) => sum + meal.kcal, 0);
       assert.ok(Math.abs(total - plan.kcal) < 0.01);
@@ -412,7 +413,7 @@ test("saran kalori dari timbangan", () => {
   // Makan yang belum rutin dibenahi dulu, bukan ditambah.
   const days = dateRange(sunday(0), sunday(2));
   const lazy = advise([70, 70, 70], {
-    checks: Object.fromEntries(days.slice(0, 5).map((date) => [date, ["intake"]])), meals: Object.fromEntries(days.map((date) => [date, [1, 2, 3, 4]])),
+    checks: Object.fromEntries(days.slice(0, 5).map((date) => [date, ["intake"]])), meals: Object.fromEntries(days.map((date) => [date, [1, 3]])),
   });
   assert.deepEqual(lazy, { kind: "rutinkan", done: 5, total: 14, meal: 0 });
 
@@ -427,4 +428,33 @@ test("saran kalori dari timbangan", () => {
   assert.equal(advise([70, 70, 70], { diet: setCalories(NO_DIET, sunday(0), 450) }).kind, "dokter");
   assert.equal(advise([70, 70, 70], { diet: startRamp(NO_DIET, sunday(2)) }).kind, "bertahap");
   assert.equal(advise([70, 70, 70], { today: sunday(4) }).kind, "belum");
+});
+
+test("jumlah makan dan isian manual", () => {
+  const diet = setMealCount(setMealCount(NO_DIET, "2027-01-10", 2), "2027-02-01", 5);
+  assert.deepEqual(["2027-01-09", "2027-01-10", "2027-02-01"].map((date) => mealCount(diet, date)), [3, 2, 5]);
+  assert.deepEqual(mealsEaten(diet, { "2027-01-10": [0, 1, 3] }, "2027-01-10"), [1, 3]);
+
+  assert.deepEqual(parseMeal(["650", "30", "80,5", "", "4", "0,5"]), [650, 30, 80.5, 0, 4, 0.5]);
+  assert.deepEqual(parseMeal(["", "30", "80", "20", "", ""]), [620, 30, 80, 20, 0, 0]);
+  assert.equal(parseMeal(["", "", "", "", "", ""]), null);
+  assert.equal(parseMeal(["banyak", "", "", "", "", ""]), null);
+  assert.equal(parseMeal(["650", "", "", "", "", "500"]), null);
+
+  const day = { target: [3000, 140, 420, 80, 30, 3], seed: 4, fasting: false, count: 3 };
+  assert.equal(dayDone({ ...day, eaten: [0, 1], entries: {} }), false);
+  assert.equal(dayDone({ ...day, eaten: [0, 1, 3], entries: {} }), true);
+  // Dengan isian manual, yang dinilai totalnya, bukan jumlah centangannya.
+  const small = { 0: [300, 10, 40, 5, 2, 0.5], 1: [500, 20, 60, 10, 3, 0.5], 3: [500, 20, 60, 10, 3, 0.25] };
+  assert.deepEqual(dayTotal({ ...day, eaten: [0, 1, 3], entries: small }), [1300, 50, 160, 25, 8, 1.25]);
+  assert.equal(dayDone({ ...day, eaten: [0, 1, 3], entries: small }), false);
+  assert.equal(dayDone({ ...day, eaten: [1, 3], entries: { 1: [1500, 70, 0, 0, 0, 0], 3: [1420, 62, 0, 0, 0, 0] } }), true);
+  // Mencatat air saja tidak mengubah kalori dari menu.
+  const water = { 0: [0, 0, 0, 0, 3, 0.5] };
+  const menu = dayTotal({ ...day, eaten: [0, 1, 3], entries: {} });
+  assert.deepEqual(dayTotal({ ...day, eaten: [0, 1, 3], entries: water }), [...menu.slice(0, 4), 3, 0.5]);
+  assert.equal(dayDone({ ...day, eaten: [0, 1, 3], entries: water }), true);
+  assert.deepEqual(dayTotal({ ...day, eaten: [], entries: water }), [0, 0, 0, 0, 3, 0.5]);
+  // Isian di makan yang tidak dicentang tidak dihitung.
+  assert.equal(dayTotal({ ...day, eaten: [1], entries: small })[0], 500);
 });

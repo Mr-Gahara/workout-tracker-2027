@@ -5,8 +5,12 @@ import { redirect } from "next/navigation";
 import { appPassword, passwordMatches, requireLogin, startSession } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
-import { SLOTS, calorieAdvice, mealsEaten, rampEnd, setCalories, setFasting, startRamp, stopRamp, type Diet } from "@/lib/diet";
-import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
+import {
+  MEAL_COUNTS, calorieAdvice, dietTarget, isFasting, mealCount, mealNames, mealsEaten, rampEnd, setCalories, setFasting, setMealCount,
+  slotsAt, startRamp, stopRamp, type Diet,
+} from "@/lib/diet";
+import { NOTE_MAX, NUTRIENTS, parseCount, parseEstimate, parseIntake, parseMeal, parseWeight } from "@/lib/input";
+import { dayDone, hasFood, menuSeed } from "@/lib/meals";
 import { inRange, isTestDeadline, isWeighDay, openTest, planFor, todayWib, type ItemId } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { rememberSkip } from "@/lib/test-week";
@@ -16,7 +20,7 @@ export type Result = { ok: boolean; message: string };
 const MAX_FAILURES = 10;
 const DAY_CLOSED = "Hari sudah berganti, jadi tidak bisa diisi lagi.";
 
-async function fail(text: string, values?: Record<string, number>): Promise<Result> {
+async function fail(text: string, values?: Record<string, string | number>): Promise<Result> {
   return { ok: false, message: (await getT())(text, values) };
 }
 
@@ -53,17 +57,83 @@ export async function toggleItem(date: string, item: ItemId, checked: boolean): 
   const closed = await whyClosed(date, item);
   if (closed) return closed;
   await db.setCheck(date, item, checked === true);
-  // Centangan sebagian tetap disimpan, supaya Intake yang tersentuh tidak menghapusnya.
-  if (item === "intake" && checked !== true && (await db.getMeals())[date]?.length === SLOTS.length) await db.setMeals(date, []);
   return saved();
+}
+
+/** Mencentang intake kalau makannya sudah cukup, dan melepasnya kalau `release`. */
+async function updateIntake(date: string, release: boolean) {
+  const [intake, diet, meals, entries] = await Promise.all([db.getIntake(), db.getDiet(), db.getMeals(), db.getEntries()]);
+  if (!intake) return;
+  const done = dayDone({
+    target: dietTarget(intake, diet, planFor(date)!), seed: menuSeed(date), fasting: isFasting(diet, date), count: mealCount(diet, date),
+    eaten: mealsEaten(diet, meals, date), entries: entries[date] ?? {},
+  });
+  if (done || release) await db.setCheck(date, "intake", done);
+}
+
+async function markMeal(date: string, slot: number, eaten: boolean) {
+  const before = (await db.getMeals())[date] ?? [];
+  await db.setMeals(date, [0, 1, 2, 3, 4].filter((other) => (other === slot ? eaten : before.includes(other))));
 }
 
 export async function toggleMeal(date: string, slot: number, checked: boolean): Promise<Result> {
   await requireLogin();
   const closed = await whyClosed(date, "intake");
   if (closed) return closed;
-  const eaten = mealsEaten(await db.getChecks(), await db.getMeals(), date);
-  await db.setMeals(date, SLOTS.filter((other) => (other === slot ? checked === true : eaten.includes(other))));
+  await markMeal(date, slot, checked === true);
+  await updateIntake(date, checked !== true);
+  return saved();
+}
+
+/** Menyimpan isian manual. Kalau ada makanannya, makannya ikut tercentang. */
+export async function saveMeal(date: string, slot: number, _: Result | null, form: FormData): Promise<Result> {
+  await requireLogin();
+  const closed = await whyClosed(date, "intake");
+  if (closed) return closed;
+  if (![0, 1, 2, 3, 4].includes(slot)) return fail("Tidak ada di jadwal hari ini.");
+  const amounts = parseMeal(NUTRIENTS.map(({ name }) => String(form.get(name) ?? "")));
+  if (!amounts) return fail("Isi minimal satu angka yang wajar, misalnya 650 atau 0,5.");
+  await db.setEntry(date, slot, amounts);
+  if (hasFood(amounts)) {
+    await markMeal(date, slot, true);
+    await updateIntake(date, true);
+  }
+  return saved();
+}
+
+export async function deleteMeal(date: string, slot: number): Promise<Result> {
+  await requireLogin();
+  const closed = await whyClosed(date, "intake");
+  if (closed) return closed;
+  const entry = (await db.getEntries())[date]?.[slot];
+  await db.setEntry(date, slot, null);
+  if (hasFood(entry)) {
+    await markMeal(date, slot, false);
+    await updateIntake(date, true);
+  }
+  return saved();
+}
+
+/** Waktu makan yang sudah tercatat hari ini tidak boleh hilang dari layar. */
+async function lostMeal(next: Diet, today: string): Promise<Result | null> {
+  const [diet, meals, entries] = await Promise.all([db.getDiet(), db.getMeals(), db.getEntries()]);
+  const kept = slotsAt(next, today);
+  const lost = slotsAt(diet, today).find((slot) => !kept.includes(slot) && (meals[today]?.includes(slot) || entries[today]?.[slot]));
+  if (lost === undefined) return null;
+  const meal = (await getT())(mealNames(isFasting(diet, today))[lost]);
+  return fail("{meal} sudah dicatat hari ini. Lepas dulu centang atau isiannya, atau ganti besok.", { meal });
+}
+
+export async function changeMealCount(count: number): Promise<Result> {
+  await requireLogin();
+  const today = todayWib(now());
+  if (!inRange(today)) return fail("Baru bisa dipakai mulai 1 Januari 2027.");
+  if (!MEAL_COUNTS.includes(count)) return fail("Tidak ada di jadwal hari ini.");
+  const next = setMealCount(await db.getDiet(), today, count);
+  const lost = await lostMeal(next, today);
+  if (lost) return lost;
+  await db.setDiet(next);
+  if (!(await whyClosed(today, "intake"))) await updateIntake(today, mealsEaten(next, await db.getMeals(), today).length > 0);
   return saved();
 }
 
@@ -79,7 +149,10 @@ export async function changeDiet(change: DietChange): Promise<Result> {
     await db.setDiet(next);
     return saved();
   };
-  if (change === "puasa" || change === "puasa-selesai") return store(setFasting(diet, today, change === "puasa"));
+  if (change === "puasa" || change === "puasa-selesai") {
+    const next = setFasting(diet, today, change === "puasa");
+    return (await lostMeal(next, today)) ?? store(next);
+  }
   if (change === "bertahap") return store(startRamp(diet, today));
   if (change === "bertahap-selesai") return store(stopRamp(diet, today));
   if (change === "kembali") return rampEnd(diet, today) ? fail("Hentikan mode naik bertahap dulu.") : store(setCalories(diet, today, 0));

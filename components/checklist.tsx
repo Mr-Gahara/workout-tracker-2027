@@ -54,9 +54,9 @@ export function CheckButton({ on, title, hint, onClick }: ButtonProps) {
   );
 }
 
-type Props = { date: string; items: ItemId[]; checked: ItemId[]; /** Jumlah makan yang sudah dicentang. */ eaten?: number };
+type Props = { date: string; items: ItemId[]; checked: ItemId[]; /** Jumlah makan yang sudah dicentang. */ eaten?: number; /** Jumlah makan di hari itu. */ count?: number };
 
-export function Checklist({ date, items, checked, eaten }: Props) {
+export function Checklist({ date, items, checked, eaten, count = 0 }: Props) {
   const t = useT();
   const { shown, toggle, error } = useChecks(checked, (item, on) => toggleItem(date, item, on));
 
@@ -64,7 +64,7 @@ export function Checklist({ date, items, checked, eaten }: Props) {
     if (item === "kardio") return t("Sesudah latihan otot");
     if (item !== "intake") return t("Semua gerakan otot ini selesai");
     if (eaten === undefined || shown.includes(item)) return t("Target makan hari ini tercapai");
-    return t("{done} dari 5 makan. Tercentang sendiri kalau semuanya sudah.", { done: eaten });
+    return t("{done} dari {total} makan. Tercentang sendiri kalau targetnya tercapai.", { done: eaten, total: count });
   }
 
   return (

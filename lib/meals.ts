@@ -1,6 +1,7 @@
 import { ID, type Translate } from "./i18n.ts";
-import { mealNames } from "./diet.ts";
+import { mealNames, mealSlots } from "./diet.ts";
 import type { Target } from "./input.ts";
+import { START, daysBetween } from "./plan.ts";
 
 // Takaran penukar dari Pedoman Gizi Seimbang (Permenkes No. 41 Tahun 2014).
 // Satu porsi lauk hewani di sini selalu berisi 7 g protein, jadi bisa saling menggantikan.
@@ -41,7 +42,7 @@ const VEGETABLES = ["Tumis kangkung", "Sayur bayam", "Sop wortel dan buncis", "T
 const FRUITS = ["1 pisang ambon", "1 potong besar pepaya", "2 jeruk manis", "2 potong sedang semangka"];
 
 export type MealItem = { group: string; food: string; amount: string; swap?: string };
-export type Meal = { slot: number; name: string; time: string; items: MealItem[]; kcal: number; protein: number };
+export type Meal = { slot: number; name: string; time: string; items: MealItem[]; kcal: number; protein: number; carbs: number; fat: number };
 export type MealPlan = { meals: Meal[]; kcal: number; protein: number; carbs: number; fat: number };
 
 type Slot = { id: number; name: string; time: string; rice: number; side: number; tempe: number; vegetable: number; fruit: number; oil: number };
@@ -53,27 +54,34 @@ function share(slots: Slot[], key: "rice" | "side" | "oil", total: number, step:
 
 const pick = <T>(list: T[], index: number) => list[((index % list.length) + list.length) % list.length];
 
-/** Menu lima kali makan yang mendekati target. Seed yang berbeda memberi lauk dan sayur yang berbeda. */
-export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number, t: Translate = ID, fasting = false): MealPlan {
+/** Menu 2 sampai 5 kali makan yang mendekati target. Seed yang berbeda memberi lauk dan sayur yang berbeda. */
+export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number, t: Translate = ID, fasting = false, count = 5): MealPlan {
   const names = mealNames(fasting);
   const slot = (id: number, time: string, tempe: number, vegetable: number, fruit: number): Slot => ({
     id, name: names[id], time, tempe, vegetable, fruit, rice: 0, side: 0, oil: 0,
   });
   // Diurutkan menurut jam. Saat puasa, sahur dan berbuka yang paling banyak.
-  const slots = fasting
+  const all = fasting
     ? [slot(0, "04.00", 1, 1.5, 0), slot(2, "18.00", 0, 0, 1), slot(1, "18.30", 1, 1.5, 0), slot(3, "20.30", 0, 1, 0), slot(4, "22.00", 0, 0, 1)]
     : [slot(0, "07.00", 0, 1, 0), slot(1, "12.00", 1, 1.5, 0), slot(2, "16.00", 0, 0, 1), slot(3, "19.00", 1, 1.5, 0), slot(4, "21.00", 0, 0, 1)];
-  const big = fasting ? [1, 0, 3] : [1, 3, 0];
+  const used = mealSlots(fasting, count);
+  const slots = all.filter(({ id }) => used.includes(id));
+  const big = (fasting ? [1, 0, 3] : [1, 3, 0]).filter((id) => used.includes(id));
+  // Sayur dan buah dari waktu makan yang tidak dipakai dipindah ke makan besar.
+  const unused = all.filter(({ id }) => !used.includes(id));
+  const meal = (i: number) => slots.find(({ id }) => id === big[i % big.length])!;
+  unused.filter(({ fruit }) => fruit > 0).forEach((_, i) => (meal(i).fruit += 1));
+  for (const { vegetable } of unused) big.forEach((_, i) => (meal(i).vegetable += vegetable / big.length));
   const snacks = slots.filter(({ id }) => id === 2 || id === 4);
   const sum = (key: "tempe" | "vegetable" | "fruit") => slots.reduce((total, item) => total + item[key], 0);
   const fixed = (key: keyof Nutrition) => sum("tempe") * TEMPE[key] + sum("vegetable") * VEGETABLE[key] + sum("fruit") * FRUIT[key];
 
   const rice = Math.max(3, Math.round(((carbs - fixed("carbs")) / RICE.carbs) * 2) / 2);
   const side = Math.max(3, Math.round((protein - fixed("protein") - rice * RICE.protein) / 7));
-  snacks[0].rice = 1;
-  if (rice >= 7) snacks[1].rice = 1;
-  share(slots, "rice", rice - snacks[0].rice - snacks[1].rice, 0.5, big);
-  share(slots, "side", side, 1, [...big, ...big, 2, 4]);
+  if (snacks[0]) snacks[0].rice = 1;
+  if (snacks[1] && rice >= 7) snacks[1].rice = 1;
+  share(slots, "rice", rice - snacks.reduce((sum, item) => sum + item.rice, 0), 0.5, big);
+  share(slots, "side", side, 1, [...big, ...big, ...snacks.map(({ id }) => id)]);
 
   const sideIds: SideId[] = [
     fasting ? pick(MAIN, seed + 5) : pick(MORNING, seed), pick(MAIN, seed), "telur", pick(MAIN, seed + 1 + (Math.floor(seed / MAIN.length) % 4)), "telur",
@@ -116,8 +124,40 @@ export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number, t: T
     if (item.oil > 0) items.push({ group: t("Minyak masak"), food: t("Minyak goreng"), amount: t("{n} sendok teh", { n: item.oil }) });
     const total = (key: keyof Nutrition) =>
       item.rice * RICE[key] + item.side * chosen[key] + item.tempe * TEMPE[key] + item.vegetable * VEGETABLE[key] + item.fruit * FRUIT[key] + item.oil * OIL[key];
-    return { slot: i, name: t(item.name), time: item.time, items, kcal: total("kcal"), protein: total("protein") };
+    return { slot: i, name: t(item.name), time: item.time, items, kcal: total("kcal"), protein: total("protein"), carbs: total("carbs"), fat: total("fat") };
   });
 
   return { meals, kcal: base("kcal") + oil * OIL.kcal, protein: base("protein"), carbs: base("carbs"), fat: base("fat") + oil * OIL.fat };
+}
+
+/** Menunya berganti tiap hari. */
+export const menuSeed = (date: string) => daysBetween(START, date);
+
+/** Isian manual per waktu makan. Angkanya berurutan sesuai NUTRIENTS. */
+export type Entries = Record<string, Record<number, number[]>>;
+
+type Day = { target: Target; seed: number; fasting: boolean; count: number; eaten: number[]; entries: Record<number, number[]> };
+
+/** Isian yang cuma serat atau air tidak menggantikan makanan di menu. */
+export const hasFood = (entry?: number[]) => entry !== undefined && entry.slice(0, 4).some((value) => value > 0);
+
+/** Yang sudah masuk hari itu: dari isian manual, atau dari menu kalau cuma dicentang. Serat dan air hanya dari isian. */
+export function dayTotal({ target, seed, fasting, count, eaten, entries }: Day): number[] {
+  const { meals } = mealPlan(target, seed, ID, fasting, count);
+  const total = [0, 0, 0, 0, 0, 0];
+  for (const { slot, kcal, protein, carbs, fat } of meals) {
+    const entry = entries[slot];
+    const food = hasFood(entry);
+    if (eaten.includes(slot) && !food) [kcal, protein, carbs, fat].forEach((value, i) => (total[i] += value));
+    // Air dan serat boleh dicatat sebelum makannya dicentang.
+    if (entry && (eaten.includes(slot) || !food)) entry.forEach((value, i) => (total[i] += value));
+  }
+  return total.map((value, i) => (i === 5 ? Math.round(value * 100) / 100 : Math.round(value)));
+}
+
+/** Menurut plan, meleset 100 kkal atau 10 g protein tidak masalah. */
+export function dayDone(day: Day): boolean {
+  if (!day.eaten.some((slot) => hasFood(day.entries[slot]))) return day.eaten.length === day.count;
+  const [kcal, protein] = dayTotal(day);
+  return kcal >= day.target[0] - 100 && protein >= day.target[1] - 10;
 }

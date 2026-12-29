@@ -5,6 +5,7 @@ import { Checklist } from "@/components/checklist";
 import { Countdown } from "@/components/countdown";
 import { DietModes } from "@/components/diet-modes";
 import { FoodGuide } from "@/components/food-guide";
+import { MealCount } from "@/components/meal-entry";
 import { MealPlan } from "@/components/meal-plan";
 import { MoveList } from "@/components/move-list";
 import { SaveForm } from "@/components/save-form";
@@ -13,10 +14,11 @@ import { TargetList } from "@/components/target-list";
 import { WorkoutList } from "@/components/workout-list";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getDiet, getEstimate, getIntake, getMeals, getNotes, getTests, getWeights } from "@/lib/db";
-import { calorieAdvice, caloriesAt, dietTarget, isFasting, mealsEaten, rampEnd } from "@/lib/diet";
+import { getChecks, getDiet, getEntries, getEstimate, getIntake, getMeals, getNotes, getTests, getWeights } from "@/lib/db";
+import { calorieAdvice, caloriesAt, dietTarget, isFasting, mealCount, mealsEaten, rampEnd } from "@/lib/diet";
 import { guideFor } from "@/lib/guide";
 import { NOTE_MAX } from "@/lib/input";
+import { dayTotal, menuSeed } from "@/lib/meals";
 import {
   CYCLES, ITEM_LABEL, START, daysBetween, fullDate, isMuscle, lockTime, openTest, planFor, todayWib,
 } from "@/lib/plan";
@@ -48,8 +50,8 @@ export default async function TodayPage() {
     );
   }
 
-  const [checks, notes, tests, intake, diet, meals, weights, estimate] = await Promise.all([
-    getChecks(), getNotes(), getTests(), getIntake(), getDiet(), getMeals(), getWeights(), getEstimate(),
+  const [checks, notes, tests, intake, diet, meals, weights, estimate, allEntries] = await Promise.all([
+    getChecks(), getNotes(), getTests(), getIntake(), getDiet(), getMeals(), getWeights(), getEstimate(), getEntries(),
   ]);
   const guide = guideFor(plan);
   const workout = workoutFor(plan);
@@ -60,7 +62,11 @@ export default async function TodayPage() {
   const target = intake && dietTarget(intake, diet, plan);
   const fasting = isFasting(diet, today);
   const calories = caloriesAt(diet, today);
-  const eaten = mealsEaten(checks, meals, today);
+  const eaten = mealsEaten(diet, meals, today);
+  const count = mealCount(diet, today);
+  const entries = allEntries[today] ?? {};
+  const seed = menuSeed(today);
+  const total = target && (eaten.length > 0 || Object.keys(entries).length > 0) ? dayTotal({ target, seed, fasting, count, eaten, entries }) : null;
   const advice = calorieAdvice({ diet, weights, checks, meals, estimate, today });
   // Di sini hanya saran yang perlu tindakan. Selengkapnya ada di Badan.
   const showAdvice = ["tambah", "kurangi", "rutinkan", "dokter"].includes(advice.kind) && diet.ignored !== weights.at(-1)?.date;
@@ -163,7 +169,7 @@ export default async function TodayPage() {
             <div className="cols">
               <section className="section">
                 <h2>{t("Target intake hari ini")}</h2>
-                {target && <TargetList target={target} />}
+                {target && <TargetList target={target} total={total} />}
                 {target && (fasting || calories !== 0) && (
                   <p className="small muted">
                     {[
@@ -172,7 +178,7 @@ export default async function TodayPage() {
                     ].filter(Boolean).join(" ")}
                   </p>
                 )}
-                <Checklist key={today} date={today} items={["intake"]} checked={checked} eaten={target ? eaten.length : undefined} />
+                <Checklist key={today} date={today} items={["intake"]} checked={checked} eaten={target ? eaten.length : undefined} count={count} />
                 {target && showAdvice && (
                   <>
                     <h3>{t("Saran dari timbanganmu")}</h3>
@@ -194,7 +200,8 @@ export default async function TodayPage() {
               </section>
               {target && (
                 <section className="section">
-                  <MealPlan key={today} date={today} target={target} seed={daysBetween(START, today)} fasting={fasting} eaten={eaten} />
+                  <MealCount count={count} />
+                  <MealPlan key={today} date={today} target={target} seed={seed} fasting={fasting} count={count} eaten={eaten} entries={entries} />
                 </section>
               )}
             </div>

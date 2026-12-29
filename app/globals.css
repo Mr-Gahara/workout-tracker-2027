@@ -242,6 +242,9 @@ h4 { margin: 0; font-size: 1rem; }
 .meals .check { min-height: 0; padding: 0; background: none; border: 0; border-radius: 4px; }
 .meals .check strong { font-size: 1rem; }
 .meals > li:has([aria-checked="true"]) { background: var(--accent-soft); border-color: var(--accent); }
+.entry[open] { display: grid; gap: 12px; }
+.entry > summary { padding: 4px 0; }
+.targets .in { font-size: 0.9rem; font-weight: 600; color: var(--accent); }
 .modes { display: grid; gap: 24px; }
 .modes > div { display: grid; gap: 8px; justify-items: start; }
 .sources { display: grid; gap: 6px; }
@@ -266,6 +269,7 @@ h4 { margin: 0; font-size: 1rem; }
 
 /* Grafik mingguan dan bulanan */
 .segments { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink-2); border-radius: 8px; overflow: hidden; }
+.segments.four { grid-template-columns: repeat(4, 1fr); }
 .segments button { min-height: 48px; background: transparent; border: 0; cursor: pointer; }
 .segments button:focus-visible { outline-offset: -4px; }
 .segments button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 650; }
