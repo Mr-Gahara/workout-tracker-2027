@@ -101,6 +101,10 @@ export type CycleTest = {
 export const getTests = () =>
   query<CycleTest>("SELECT cycle, pushup_knee, pushup, squat, plank FROM tests ORDER BY cycle");
 
+export async function hasTest(cycle: number): Promise<boolean> {
+  return (await query("SELECT 1 FROM tests WHERE cycle = $1", [cycle])).length > 0;
+}
+
 export async function setTest(test: CycleTest) {
   await query(
     `INSERT INTO tests (cycle, pushup_knee, pushup, squat, plank) VALUES ($1, $2, $3, $4, $5)

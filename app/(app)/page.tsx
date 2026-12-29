@@ -14,7 +14,7 @@ import { getChecks, getIntake, getNotes, getTests } from "@/lib/db";
 import { guideFor } from "@/lib/guide";
 import { NOTE_MAX, targetFor } from "@/lib/input";
 import {
-  CYCLES, ITEM_LABEL, START, daysBetween, fullDate, isMuscle, lockTime, planFor, todayWib, weekday,
+  CYCLES, ITEM_LABEL, START, daysBetween, fullDate, isMuscle, lockTime, openTest, planFor, todayWib,
 } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { streaks } from "@/lib/stats";
@@ -47,7 +47,8 @@ export default async function TodayPage() {
   const workout = workoutFor(plan);
   const muscles = plan.items.filter(isMuscle).map((item) => t(ITEM_LABEL[item]).toLowerCase()).join(", ");
   const streak = streaks(checks, today).current;
-  const needsTest = plan.week === 1 && !tests.some((row) => row.cycle === plan.cycle);
+  const testCycle = openTest(today);
+  const needsTest = testCycle !== null && !tests.some((row) => row.cycle === testCycle);
   const target = intake && targetFor(intake, plan);
 
   return (
@@ -80,7 +81,7 @@ export default async function TodayPage() {
             {streak > 0 && <p>{t("Streak {n} hari lengkap.", { n: streak })}</p>}
             {needsTest && (
               <p>
-                <Link href="/badan#tes">{t(weekday(today) === 0 ? "Tes awal siklus {cycle} dijadwalkan hari ini" : "Tes awal siklus {cycle} belum diisi", { cycle: plan.cycle! })}</Link>
+                <Link href="/badan#tes">{t("Tes awal siklus {cycle} belum diisi, paling lambat hari Minggu", { cycle: testCycle })}</Link>
               </p>
             )}
           </section>

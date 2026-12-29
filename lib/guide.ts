@@ -12,6 +12,7 @@ const PUTAR_PINGGUL = move("Putar pinggul", "30 detik", "Tangan di pinggang, put
 const PUSHUP_DINDING = move("Push-up dinding", "10 kali", "Tangan di dinding setinggi dada, badan lurus, tekuk siku lalu dorong.");
 const KUCING_SAPI = move("Lengkung punggung", "10 kali", "Merangkak. Bulatkan punggung ke atas, lalu turunkan perut pelan-pelan.");
 const BUNGKUK = move("Bungkuk pinggul", "10 kali", "Lutut sedikit ditekuk, dorong pinggul ke belakang dengan punggung lurus, lalu berdiri lagi.");
+const SQUAT_PELAN = move("Squat pelan", "10 kali", "Turun pelan sedalam yang nyaman, tumit tetap menempel, lalu berdiri.");
 
 const REGANG_BISEP = move("Bisep di dinding", "20–30 detik per sisi", "Telapak tangan di dinding setinggi bahu, lengan lurus. Putar badan pelan menjauh dari tangan.");
 const REGANG_TRISEP = move("Trisep di belakang kepala", "20–30 detik per sisi", "Tekuk satu tangan ke belakang kepala, lalu dorong sikunya pelan dengan tangan lain.");
@@ -44,7 +45,7 @@ const GUIDES: Record<string, Guide> = {
       JALAN, PUTAR_PINGGUL,
       move("Ayun kaki", "10 kali per sisi", "Pegang dinding, ayunkan satu kaki ke depan dan belakang dengan terkontrol."),
       move("Putar pergelangan kaki", "10 kali per sisi", "Angkat sedikit satu kaki, lalu putar pergelangannya ke dua arah."),
-      move("Squat pelan", "10 kali", "Turun pelan sedalam yang nyaman, tumit tetap menempel, lalu berdiri."),
+      SQUAT_PELAN,
     ],
     cooldown: [
       move("Paha depan", "20–30 detik per sisi", "Berdiri pegang dinding, tarik satu tumit ke arah pantat. Kedua lutut berdekatan."),
@@ -74,6 +75,9 @@ const GUIDES: Record<string, Guide> = {
     cooldown: [POSE_ANAK, REGANG_BAHU, REGANG_BISEP, REGANG_PERUT],
   },
 };
+
+/** Tes awal siklus memakai seluruh badan, jadi pemanasannya campuran. */
+export const TEST_WARMUP = [JALAN, PUTAR_BAHU, PUTAR_TANGAN, SQUAT_PELAN, PUSHUP_DINDING];
 
 /** Panduan sesuai otot target. Rest day tidak punya panduan. */
 export function guideFor(plan: DayPlan): Guide | null {

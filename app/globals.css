@@ -43,6 +43,13 @@ a { color: var(--accent); }
 .muted { color: var(--ink-2); }
 .small { font-size: 0.9rem; }
 
+/* Hasil tes */
+.verdict { font-size: 1.15rem; font-weight: 650; }
+.verdict.naik, td.up { color: var(--accent); }
+.verdict.turun, td.down { color: var(--danger); }
+td.up, td.down { font-weight: 650; }
+#hasil { scroll-margin-top: 16px; }
+
 /* Tema dan bahasa */
 .top { max-width: 640px; margin: 0 auto; padding: 12px 16px 0; display: flex; justify-content: flex-end; }
 .settings { display: flex; align-items: center; gap: 8px; }

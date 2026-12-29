@@ -91,6 +91,15 @@ export const todayWib = (now: Date) => new Date(now.getTime() + WIB_MS).toISOStr
 /** Waktu (ms) saat tanggal ini berakhir, yaitu 00.00 WIB hari berikutnya. */
 export const lockTime = (date: string) => (toNumber(date) + 1) * DAY_MS - WIB_MS;
 
+/** Tes awal siklus dibuka di minggu pertama siklus, dari Senin sampai Minggu. */
+export function openTest(date: string): number | null {
+  const plan = planFor(date);
+  return plan?.week === 1 ? plan.cycle : null;
+}
+/** Di hari Minggu tes yang belum diisi tidak bisa ditunda lagi. */
+export const isTestDeadline = (date: string) => openTest(date) !== null && weekday(date) === 6;
+export const testDeadline = (cycle: number) => addDays(CYCLES[cycle - 1].start, 6);
+
 export const inRange = (date: string) => date >= START && date <= END;
 
 export function dateRange(from: string, to: string): string[] {

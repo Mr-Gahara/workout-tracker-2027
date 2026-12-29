@@ -7,8 +7,9 @@ import { equivalents } from "../lib/food.ts";
 import { guideFor } from "../lib/guide.ts";
 import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
 import { mealPlan } from "../lib/meals.ts";
-import { CYCLES, END, MUSCLES, PHASES, PLAN_START, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
+import { CYCLES, END, MUSCLES, PHASES, PLAN_START, START, addDays, dateRange, dayName, isTestDeadline, isWeighDay, lockTime, mondayOf, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "../lib/plan.ts";
 import { INITIAL, advance, buildSteps, parseDose, shownSeconds, trainedMuscles, type Player } from "../lib/player.ts";
+import { reviewTest } from "../lib/review.ts";
 import { clipsFor } from "../lib/second-view.ts";
 import { dayStatus, itemTallies, monthlyPeriods, percent, streaks, tally, weeklyPeriods, type Checks } from "../lib/stats.ts";
 import { sameShape, timeline } from "../lib/tween.ts";
@@ -132,6 +133,57 @@ test("membaca perkiraan berat yang ditempel", () => {
   assert.equal(estimateAt(estimate, END), 73);
   assert.equal(estimateAt(estimate, START), null);
   assert.equal(parseEstimate(lines.join("\n")), null);
+});
+
+test("tes awal siklus dibuka seminggu dan dikunci di hari Minggu", () => {
+  assert.equal(openTest("2027-01-03"), null);
+  assert.equal(openTest("2027-01-04"), 1);
+  assert.equal(openTest("2027-01-10"), 1);
+  assert.equal(openTest("2027-01-11"), null);
+  assert.equal(isTestDeadline("2027-01-09"), false);
+  assert.equal(isTestDeadline("2027-01-10"), true);
+  assert.equal(isTestDeadline("2027-01-17"), false);
+  for (const { number, start } of CYCLES) {
+    assert.equal(openTest(start), number);
+    assert.equal(openTest(testDeadline(number)), number);
+    assert.equal(openTest(addDays(testDeadline(number), 1)), null);
+  }
+});
+
+test("hasil tes dibandingkan dan sarannya sesuai data", () => {
+  const row = (cycle: number, ...n: number[]) => ({ cycle, pushup_knee: n[0], pushup: n[1], squat: n[2], plank: n[3] });
+  const checks = (skip: (date: string, item: string) => boolean): Checks =>
+    Object.fromEntries(dateRange(PLAN_START, "2027-01-31").map((date) => [date, planFor(date)!.items.filter((item) => !skip(date, item))]));
+  const review = (after: number[], skip: (date: string, item: string) => boolean = () => false, kg?: number) =>
+    reviewTest(2, {
+      tests: [row(1, 10, 2, 20, 30), row(2, ...after)], checks: checks(skip), today: "2027-02-01",
+      weights: kg ? [{ date: "2027-01-31", kg }] : [], estimate: Array.from({ length: 14 }, (_, i) => 60 + i),
+    })!;
+  const says = (result: ReturnType<typeof review>, text: string) => result.tips.some((item) => item.text.includes(text));
+
+  assert.equal(reviewTest(1, { tests: [row(1, 1, 1, 1, 1)], checks: {}, weights: [], estimate: null, today: "2027-01-04" }), null);
+
+  const good = review([12, 3, 25, 40]);
+  assert.equal(good.verdict, "naik");
+  assert.deepEqual(good.rows.map(({ change }) => change), [2, 1, 5, 10]);
+  assert.equal(good.tips.length, 1);
+  assert.equal(good.training.done, good.training.total);
+
+  const missedLegs = review([12, 3, 18, 40], (_, item) => item === "kaki");
+  assert.equal(missedLegs.verdict, "naik");
+  assert.ok(says(missedLegs, "latihan kaki baru selesai"));
+  assert.deepEqual(missedLegs.tips[1].values, { done: 0, total: 4 });
+
+  const same = review([10, 2, 20, 30]);
+  assert.equal(same.verdict, "sama");
+  assert.ok(says(same, "Squat belum naik padahal latihannya rutin"));
+  assert.ok(!says(same, "Target makan"));
+
+  const down = review([8, 1, 18, 25], (_, item) => item === "intake", 58);
+  assert.equal(down.verdict, "turun");
+  assert.ok(says(down, "Target makan baru tercapai"));
+  assert.ok(says(down, "di bawah perkiraan plan"));
+  assert.ok(says(down, "Tidur"));
 });
 
 test("timbang badan setiap Minggu", () => {

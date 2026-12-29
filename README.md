@@ -12,7 +12,8 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 - **Rencana**: jadwal minggu ini dan progres empat fase, dari Fondasi sampai Naik level. Setiap fase bisa dibuka untuk melihat jadwal, set, dan gambar gerakannya.
 - **Progres**: grafik mingguan dan bulanan, kalender setahun, streak, dan persentase.
 - **Timbang tiap Minggu**: di hari Minggu, web meminta berat badan dulu lewat popup sebelum bisa dipakai. Minggu yang terlewat tidak bisa diisi belakangan.
-- **Badan**: grafik berat, panduan menimbang, dan tes awal siklus setiap 4 minggu.
+- **Tes awal siklus**: setiap 4 minggu popup mengingatkan tes push-up, squat, dan plank. Senin sampai Sabtu bisa ditunda, dan di hari Minggu harus diisi dulu. Hasilnya dibandingkan dengan tes sebelumnya, lengkap dengan saran dari catatan latihan, makan, dan berat badan.
+- **Badan**: grafik berat, panduan menimbang, dan hasil semua tes.
 - **Lainnya**: login dengan password, tombol ikon untuk mode terang atau gelap, pilihan bahasa Indonesia atau Inggris, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
 
 ## Jadwal

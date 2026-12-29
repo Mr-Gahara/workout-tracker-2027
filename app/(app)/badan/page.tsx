@@ -1,24 +1,17 @@
-import { saveTest } from "@/app/actions";
-import { ExerciseGuide } from "@/components/exercise-guide";
 import { Rich } from "@/components/lang";
 import { PlanDataForm } from "@/components/plan-data-form";
-import { SaveForm } from "@/components/save-form";
+import { TestForm, TestSteps } from "@/components/test-form";
+import { TestResult } from "@/components/test-result";
 import { WeighForm, WeighSteps } from "@/components/weigh-form";
 import { WeightChart } from "@/components/weight-chart";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getEstimate, getIntake, getTests, getWeights, type CycleTest } from "@/lib/db";
+import { getChecks, getEstimate, getIntake, getTests, getWeights } from "@/lib/db";
 import { decimal } from "@/lib/i18n";
 import { estimateAt, estimatePoints } from "@/lib/input";
-import { CYCLES, PLAN_START, daysBetween, formatDate, formatShort, fullDate, isWeighDay, nextWeighDay, planFor, todayWib } from "@/lib/plan";
+import { CYCLES, daysBetween, formatShort, fullDate, isWeighDay, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
-
-const TESTS: { name: Exclude<keyof CycleTest, "cycle">; label: string; unit: string }[] = [
-  { name: "pushup_knee", label: "Push-up lutut", unit: "kali" },
-  { name: "pushup", label: "Push-up", unit: "kali" },
-  { name: "squat", label: "Squat", unit: "kali" },
-  { name: "plank", label: "Plank", unit: "detik" },
-];
+import { TESTS, reviewTest } from "@/lib/review";
 
 const signed = (value: number, text: string) => (value > 0 ? "+" : value < 0 ? "−" : "") + text;
 
@@ -28,12 +21,13 @@ export default async function BodyPage() {
   const kg = (value: number) => decimal(value.toFixed(1), t);
   const today = todayWib(now());
   const cycle = planFor(today)?.cycle ?? null;
-  const [weights, tests, estimate, intake] = await Promise.all([getWeights(), getTests(), getEstimate(), getIntake()]);
+  const [weights, tests, estimate, intake, checks] = await Promise.all([getWeights(), getTests(), getEstimate(), getIntake(), getChecks()]);
   const weighToday = isWeighDay(today);
   const nextWeigh = nextWeighDay(today);
   const nextTest = CYCLES.find(({ start }) => start > today);
-  const testToday = CYCLES.some(({ start }) => start === today);
-  const thisTest = tests.find((row) => row.cycle === cycle);
+  const testCycle = openTest(today);
+  const thisTest = tests.find((row) => row.cycle === testCycle);
+  const lastTest = tests.at(-1);
   const rows = weights.map((row, i) => ({
     ...row,
     target: estimate && estimateAt(estimate, row.date),
@@ -102,14 +96,17 @@ export default async function BodyPage() {
 
       <section className="section" id="tes">
         <h2>{t("Tes awal siklus")}</h2>
+        {lastTest && (
+          <TestResult cycle={lastTest.cycle} review={reviewTest(lastTest.cycle, { tests, checks, weights, estimate, today })} />
+        )}
         <div className="cols">
           <div className="section">
             <h3>{t("Kapan diisi?")}</h3>
             <p>
               <Rich text={t("Rutin **setiap 4 minggu sekali, di hari Senin pertama siklus baru**. Totalnya {count} kali setahun.", { count: CYCLES.length })} />
             </p>
-            {testToday ? (
-              <p><Rich text={t("**Hari ini jadwal tes siklus {cycle}.** Lakukan sesudah pemanasan, sebelum latihan.", { cycle: cycle! })} /></p>
+            {testCycle && !thisTest ? (
+              <p><Rich text={t("**Tes siklus {cycle} sedang dibuka.** Isi paling lambat {date}.", { cycle: testCycle, date: fullDate(testDeadline(testCycle), t) })} /></p>
             ) : (
               nextTest && (
                 <p>
@@ -121,15 +118,17 @@ export default async function BodyPage() {
                 </p>
               )
             )}
-            <p className="muted">{t("Kalau hari Senin itu tidak sempat, masih bisa menyusul sampai siklusnya selesai.")}</p>
+            <p className="muted">
+              {t("Pengingatnya muncul sendiri tiap kamu membuka web. Senin sampai Sabtu masih bisa ditunda. Di hari Minggu web dikunci sampai tesnya diisi, dan sesudah Minggu itu tesnya dianggap terlewat.")}
+            </p>
             <details>
               <summary>{t("Lihat jadwal {count} tes", { count: CYCLES.length })}</summary>
               <ol className="schedule">
-                {CYCLES.map(({ number, start, end }) => (
+                {CYCLES.map(({ number, start }) => (
                   <li key={number} aria-current={number === cycle ? "step" : undefined}>
                     <span>{t("Siklus {number}", { number })}: {fullDate(start, t)}</span>
                     <span className="small muted">
-                      {t(tests.some((row) => row.cycle === number) ? "Sudah diisi" : today > end ? "Terlewat" : number === cycle ? "Belum diisi" : "")}
+                      {t(tests.some((row) => row.cycle === number) ? "Sudah diisi" : today > testDeadline(number) ? "Terlewat" : number === testCycle ? "Belum diisi" : "")}
                     </span>
                   </li>
                 ))}
@@ -140,46 +139,19 @@ export default async function BodyPage() {
               {t("Mengukur apakah badanmu makin kuat. Tes yang sama diulang tiap 4 minggu lalu dibandingkan. Hasilnya juga membantu memilih versi gerakan yang pas.")}
             </p>
             <h3>{t("Cara melakukannya")}</h3>
-            <ol className="steps">
-              <li>{t("Lakukan sesudah pemanasan dan sebelum latihan, satu kali untuk tiap gerakan.")}</li>
-              <li>{t("Push-up lutut, push-up, dan squat: ulangi sebanyak mungkin tanpa berhenti. Selesai begitu gerakannya mulai tidak rapi.")}</li>
-              <li>{t("Plank: tahan selama mungkin, selesai begitu pinggul turun. Hitung detiknya.")}</li>
-              <li>{t("Istirahat 2–3 menit di antara gerakan.")}</li>
-              <li>{t("Tulis angka terakhir yang masih rapi. Kalau belum sanggup push-up, isi 0.")}</li>
-            </ol>
-            <details>
-              <summary>{t("Lihat gambar keempat gerakan tes")}</summary>
-              {["Push-up Lutut", "Push-up", "Squat", "Plank"].map((name) => (
-                <div key={name} className="guide test-move">
-                  <h4>{t(name)}</h4>
-                  <ExerciseGuide name={name} />
-                </div>
-              ))}
-            </details>
-            <h3>{t("Cara membaca hasilnya")}</h3>
-            <ul className="steps">
-              <li>{t("Naik dari siklus lalu: latihanmu berhasil, lanjutkan.")}</li>
-              <li>{t("Sama atau turun: cek tidur, intake, dan hari yang bolong. Pakai versi lebih mudah kalau perlu.")}</li>
-            </ul>
+            <TestSteps />
           </div>
           <div className="section">
-            {cycle ? (
+            {testCycle ? (
               <>
-                <h3>{t("Isi hasil siklus {cycle}", { cycle })}</h3>
-                <p className="muted">{t("Bisa diubah sampai {date}. Sesudah itu terkunci.", { date: formatDate(CYCLES[cycle - 1].end, t) })}</p>
-                <SaveForm key={cycle} action={saveTest.bind(null, cycle)} button={t("Simpan hasil tes")}>
-                  <div className="fields">
-                    {TESTS.map(({ name, label, unit }) => (
-                      <label className="field" key={name}>
-                        {t(label)} ({t(unit)})
-                        <input name={name} inputMode="numeric" autoComplete="off" defaultValue={thisTest?.[name] ?? ""} />
-                      </label>
-                    ))}
-                  </div>
-                </SaveForm>
+                <h3>{t("Isi hasil siklus {cycle}", { cycle: testCycle })}</h3>
+                <p className="muted">{t("Bisa diubah sampai {date}. Sesudah itu terkunci.", { date: fullDate(testDeadline(testCycle), t) })}</p>
+                <TestForm key={testCycle} cycle={testCycle} test={thisTest} />
               </>
             ) : (
-              <p>{t(today < PLAN_START ? "Bisa diisi mulai siklus 1, 4 Januari 2027." : "Semua siklus sudah selesai.")}</p>
+              <p className="muted">
+                {t(nextTest ? "Formulirnya dibuka di minggu pertama tiap siklus." : "Semua tes sudah selesai.")}
+              </p>
             )}
             {tests.length > 0 && (
               <>

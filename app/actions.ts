@@ -6,7 +6,7 @@ import { appPassword, passwordMatches, requireLogin, startSession } from "@/lib/
 import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
 import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
-import { inRange, isWeighDay, planFor, todayWib, type ItemId } from "@/lib/plan";
+import { inRange, isTestDeadline, isWeighDay, openTest, planFor, todayWib, type ItemId } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 
 export type Result = { ok: boolean; message: string };
@@ -43,6 +43,7 @@ export async function toggleItem(date: string, item: ItemId, checked: boolean): 
   if (date !== today) return fail(DAY_CLOSED);
   if (!planFor(today)?.items.includes(item)) return fail("Tidak ada di jadwal hari ini.");
   if (isWeighDay(today) && !(await db.hasWeight(today))) return fail("Isi berat badan dulu.");
+  if (isTestDeadline(today) && !(await db.hasTest(openTest(today)!))) return fail("Isi tes awal siklus dulu.");
   await db.setCheck(today, item, checked === true);
   return saved();
 }
@@ -69,14 +70,18 @@ export async function saveWeight(date: string, _: Result | null, form: FormData)
 
 export async function saveTest(cycle: number, _: Result | null, form: FormData): Promise<Result> {
   await requireLogin();
-  if (planFor(todayWib(now()))?.cycle !== cycle) return fail("Siklus sudah berganti. Muat ulang halaman.");
+  if (openTest(todayWib(now())) !== cycle) return fail("Tes hanya bisa diisi di minggu pertama siklus.");
   const read = (name: string) => parseCount(String(form.get(name) ?? ""));
   const [pushup_knee, pushup, squat, plank] = ["pushup_knee", "pushup", "squat", "plank"].map(read);
   if (pushup_knee === undefined || pushup === undefined || squat === undefined || plank === undefined) {
     return fail("Isi dengan angka bulat.");
   }
+  if (pushup_knee === null || pushup === null || squat === null || plank === null) {
+    return fail("Isi keempat angkanya. Kalau belum sanggup, isi 0.");
+  }
   await db.setTest({ cycle, pushup_knee, pushup, squat, plank });
-  return saved("Hasil tes tersimpan.");
+  revalidatePath("/", "layout");
+  redirect("/badan#hasil");
 }
 
 /** Target intake dan perkiraan berat ditempel sekaligus. Salah satu saja juga boleh. */

@@ -12,7 +12,7 @@ import { clipsFor } from "../lib/second-view.ts";
 
 const en = translator("en");
 
-/** Semua teks yang ditulis langsung di dalam t(...), fail(...), dan saved(...). */
+/** Semua teks yang ditulis langsung di dalam t(...), fail(...), saved(...), dan tip(...). */
 function textsInCode() {
   const found = new Set<string>();
   const files = ["app", "components", "lib"].flatMap((folder) =>
@@ -20,7 +20,7 @@ function textsInCode() {
   );
   for (const file of files) {
     const code = readFileSync(file, "utf8");
-    for (const { index } of code.matchAll(/(?<![\w.$])(?:t|fail|saved)\(/g)) {
+    for (const { index } of code.matchAll(/(?<![\w.$])(?:t|fail|saved|tip)\(/g)) {
       let depth = 0;
       for (let i = code.indexOf("(", index); i < code.length; i++) {
         if (code[i] === '"') {
