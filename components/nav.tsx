@@ -10,6 +10,7 @@ const PAGES = [
   { href: "/rencana", label: "Rencana" },
   { href: "/progres", label: "Progres" },
   { href: "/badan", label: "Badan" },
+  { href: "/panduan", label: "Panduan" },
 ];
 
 function Links({ onPick }: { onPick?: () => void }) {

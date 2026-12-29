@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CalorieAdvice } from "@/components/calorie-advice";
+import { DietButton } from "@/components/diet-button";
 import { Rich } from "@/components/lang";
 import { PlanDataForm } from "@/components/plan-data-form";
 import { Tabs } from "@/components/tabs";
@@ -7,7 +9,8 @@ import { WeighForm, WeighSteps } from "@/components/weigh-form";
 import { WeightChart } from "@/components/weight-chart";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getEstimate, getIntake, getTests, getWeights } from "@/lib/db";
+import { getChecks, getDiet, getEstimate, getIntake, getMeals, getTests, getWeights } from "@/lib/db";
+import { calorieAdvice, caloriesAt, isFasting } from "@/lib/diet";
 import { decimal } from "@/lib/i18n";
 import { estimateAt, estimatePoints } from "@/lib/input";
 import { CYCLES, daysBetween, formatShort, fullDate, isWeighDay, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "@/lib/plan";
@@ -24,7 +27,12 @@ export default async function BodyPage() {
   const kg = (value: number) => decimal(value.toFixed(1), t);
   const today = todayWib(now());
   const cycle = planFor(today)?.cycle ?? null;
-  const [weights, tests, estimate, intake, checks] = await Promise.all([getWeights(), getTests(), getEstimate(), getIntake(), getChecks()]);
+  const [weights, tests, estimate, intake, checks, diet, meals] = await Promise.all([
+    getWeights(), getTests(), getEstimate(), getIntake(), getChecks(), getDiet(), getMeals(),
+  ]);
+  const advice = calorieAdvice({ diet, weights, checks, meals, estimate, today });
+  const calories = caloriesAt(diet, today);
+  const fasting = isFasting(diet, today);
   const weighToday = isWeighDay(today);
   const nextWeigh = nextWeighDay(today);
   const nextTest = CYCLES.find(({ start }) => start > today);
@@ -43,6 +51,14 @@ export default async function BodyPage() {
 
       <Tabs tabs={[
         { id: "berat", label: "Berat", content: (
+      <>
+      {intake && (
+        <section className="section" id="saran">
+          <h2>{t("Saran kalori")}</h2>
+          <CalorieAdvice advice={advice} now={calories} fasting={fasting} ignored={diet.ignored !== null && diet.ignored === weights.at(-1)?.date} t={t} />
+          {calories !== 0 && advice.kind !== "bertahap" && <div><DietButton change="kembali" plain>{t("Kembalikan ke angka plan")}</DietButton></div>}
+        </section>
+      )}
       <div className="cols">
         <section className="section">
           <h2>{t("Timbang mingguan")}</h2>
@@ -63,7 +79,7 @@ export default async function BodyPage() {
             <p>{t("Pencatatan 2027 sudah selesai.")}</p>
           )}
           <h3>{t("Cara menimbang")}</h3>
-          <WeighSteps />
+          <WeighSteps fasting={fasting} />
           <p className="muted">
             {t("Berat bisa naik turun karena air dan makanan. Lihat arahnya selama beberapa minggu, bukan satu angka.")}
           </p>
@@ -98,6 +114,7 @@ export default async function BodyPage() {
           )}
         </section>
       </div>
+      </>
         ) },
         { id: "tes", label: "Tes", content: (
       <section className="section">

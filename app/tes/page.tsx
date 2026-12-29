@@ -8,7 +8,8 @@ import { Settings } from "@/components/settings";
 import { WeighDialog } from "@/components/weigh-dialog";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getTests, hasWeight } from "@/lib/db";
+import { getDiet, getTests, hasWeight } from "@/lib/db";
+import { isFasting } from "@/lib/diet";
 import { TEST_WARMUP } from "@/lib/guide";
 import { CYCLES, fullDate, isTestDeadline, isWeighDay, lockTime, openTest, testDeadline, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
@@ -87,7 +88,7 @@ export default async function TestPage() {
         </section>
       )}
       <KeepCurrent lockAt={lockTime(today)} serverNow={time.getTime()} />
-      {mustWeigh && <WeighDialog date={today} />}
+      {mustWeigh && <WeighDialog date={today} fasting={isFasting(await getDiet(), today)} />}
     </main>
   );
 }

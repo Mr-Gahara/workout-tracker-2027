@@ -1,6 +1,7 @@
 import { isLoggedIn } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getNotes, getTests, getWeights } from "@/lib/db";
+import { getChecks, getDiet, getMeals, getNotes, getTests, getWeights } from "@/lib/db";
+import { SLOTS, caloriesAt, isFasting, mealNames, mealsEaten } from "@/lib/diet";
 import { END, ITEM_LABEL, START, dateRange, planFor, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 
@@ -15,13 +16,20 @@ export async function GET() {
   const t = await getT();
   if (!(await isLoggedIn())) return new Response(t("Harus masuk dulu."), { status: 401 });
   const today = todayWib(now());
-  const [checks, notes, weights, tests] = await Promise.all([getChecks(), getNotes(), getWeights(), getTests()]);
+  const [checks, notes, weights, tests, meals, diet] = await Promise.all([
+    getChecks(), getNotes(), getWeights(), getTests(), getMeals(), getDiet(),
+  ]);
 
   const rows: (string | number)[][] = [[t("tanggal"), t("jenis"), t("nama"), t("nilai")]];
   for (const date of dateRange(START, today < END ? today : END)) {
     for (const item of planFor(date)!.items) {
       rows.push([date, t("centang"), t(ITEM_LABEL[item]), t(checks[date]?.includes(item) ? "sudah" : "belum")]);
     }
+    if (meals[date]) {
+      const eaten = mealsEaten(checks, meals, date);
+      for (const slot of SLOTS) rows.push([date, t("makan"), t(mealNames(isFasting(diet, date))[slot]), t(eaten.includes(slot) ? "sudah" : "belum")]);
+    }
+    if (caloriesAt(diet, date) !== 0) rows.push([date, t("target"), t("Selisih kalori dari plan"), caloriesAt(diet, date)]);
     if (notes[date]) rows.push([date, t("catatan"), t("Catatan"), notes[date]]);
   }
   for (const { date, kg } of weights) rows.push([date, t("berat"), t("Berat badan (kg)"), kg]);

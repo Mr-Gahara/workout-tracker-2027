@@ -5,7 +5,8 @@ import { useT } from "@/components/lang";
 import {
   END, ITEM_LABEL, MONTH_NAMES, START, addDays, dateRange, fullDate, planFor, weekday,
 } from "@/lib/plan";
-import { targetFor, type Intake } from "@/lib/input";
+import { SLOTS, dietTarget, isFasting, mealNames, mealsEaten, type Diet, type Meals } from "@/lib/diet";
+import type { Intake } from "@/lib/input";
 import { dayStatus, type Checks, type DayStatus } from "@/lib/stats";
 
 const STATUS_LABEL: Record<DayStatus, string> = {
@@ -18,9 +19,9 @@ const STATUS_LABEL: Record<DayStatus, string> = {
 
 const MONTHS = Object.entries(Object.groupBy(dateRange(START, END), (date) => date.slice(0, 7)));
 
-type Props = { checks: Checks; notes: Record<string, string>; intake: Intake | null; today: string };
+type Props = { checks: Checks; notes: Record<string, string>; intake: Intake | null; diet: Diet; meals: Meals; today: string };
 
-export function Calendar({ checks, notes, intake, today }: Props) {
+export function Calendar({ checks, notes, intake, diet, meals, today }: Props) {
   const t = useT();
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -66,6 +67,8 @@ export function Calendar({ checks, notes, intake, today }: Props) {
           checked={checks[selected] ?? []}
           note={notes[selected]}
           intake={intake}
+          diet={diet}
+          eaten={meals[selected] ? mealsEaten(checks, meals, selected) : []}
           onMove={setSelected}
         />
       )}
@@ -79,13 +82,15 @@ type DetailProps = {
   checked: string[];
   note?: string;
   intake: Intake | null;
+  diet: Diet;
+  eaten: number[];
   onMove: (date: string | null) => void;
 };
 
-function Detail({ date, status, checked, note, intake, onMove }: DetailProps) {
+function Detail({ date, status, checked, note, intake, diet, eaten, onMove }: DetailProps) {
   const t = useT();
   const plan = planFor(date)!;
-  const target = intake && targetFor(intake, plan);
+  const target = intake && dietTarget(intake, diet, plan);
   return (
     <div className="detail" aria-live="polite">
       <div className="detail-head">
@@ -103,6 +108,11 @@ function Detail({ date, status, checked, note, intake, onMove }: DetailProps) {
           </li>
         ))}
       </ul>
+      {eaten.length > 0 && eaten.length < SLOTS.length && (
+        <p className="small muted">
+          {t("Makan yang terlewat: {names}", { names: SLOTS.filter((slot) => !eaten.includes(slot)).map((slot) => t(mealNames(isFasting(diet, date))[slot]).toLowerCase()).join(", ") })}
+        </p>
+      )}
       {target && (
         <p className="small muted">
           {t("Target {kcal} kkal, protein {protein} g, karbo {carbs} g, lemak {fat} g", { kcal: target[0], protein: target[1], carbs: target[2], fat: target[3] })}

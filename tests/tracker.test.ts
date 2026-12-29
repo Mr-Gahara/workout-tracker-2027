@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { NO_DIET, SLOTS, calorieAdvice, caloriesAt, dietTarget, isFasting, rampEnd, setCalories, setFasting, startRamp, stopRamp, type Diet } from "../lib/diet.ts";
 import { EXERCISE_FIGURES } from "../lib/exercise-figures.ts";
 import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
 import { FIGURES } from "../lib/figures.ts";
@@ -224,10 +225,11 @@ test("setara makanan", () => {
 });
 
 test("menu sehari mendekati target untuk semua variasi", () => {
-  for (const target of [[3000, 140, 420, 80, 30, 3], [2000, 80, 270, 60, 25, 2]]) {
-    for (let seed = 0; seed < 90; seed++) {
-      const plan = mealPlan(target, seed);
-      assert.equal(plan.meals.length, 5);
+  for (const target of [[3000, 140, 420, 80, 30, 3], [2000, 80, 270, 60, 25, 2], [1700, 80, 195, 60, 25, 2], [2740, 80, 455, 60, 25, 2]]) {
+    for (let seed = 0; seed < 180; seed++) {
+      const plan = mealPlan(target, seed % 90, undefined, seed >= 90);
+      assert.deepEqual(plan.meals.map(({ slot }) => slot).sort(), SLOTS);
+      assert.deepEqual(plan.meals.map(({ time }) => time), plan.meals.map(({ time }) => time).sort());
       const total = plan.meals.reduce((sum, meal) => sum + meal.kcal, 0);
       assert.ok(Math.abs(total - plan.kcal) < 0.01);
       for (const [got, want, slack] of [[plan.kcal, target[0], 100], [plan.protein, target[1], 5], [plan.carbs, target[2], 11], [plan.fat, target[3], 8]]) {
@@ -355,4 +357,74 @@ test("otot baru bisa dicentang kalau semua gerakannya selesai", () => {
       assert.deepEqual(trainedMuscles(steps, own, muscles), [muscle], date);
     }
   }
+});
+
+test("kalori mengikuti tanggal dan selisihnya dari karbo", () => {
+  const target = [3000, 140, 420, 80, 30, 3];
+  const intake = CYCLES.map(() => ({ kardio: target, latihan: target, rest: target }));
+  const at = (diet: Diet, date: string) => dietTarget(intake, diet, planFor(date)!);
+  const more = setCalories(NO_DIET, "2027-02-10", 150);
+  assert.deepEqual(at(more, "2027-02-09"), target);
+  assert.deepEqual(at(more, "2027-02-10"), [3150, 140, 460, 80, 30, 3]);
+  assert.deepEqual(at(setCalories(more, "2027-03-01", 0), "2027-02-20")[0], 3150);
+
+  const ramp = startRamp(more, "2027-03-01");
+  assert.deepEqual(["2027-02-28", "2027-03-01", "2027-03-05", "2027-03-09"].map((date) => caloriesAt(ramp, date)), [150, -150, 0, 150]);
+  assert.equal(rampEnd(ramp, "2027-03-08"), "2027-03-09");
+  assert.equal(rampEnd(ramp, "2027-03-09"), null);
+  assert.equal(startRamp(ramp, "2027-03-03"), ramp);
+  const stopped = stopRamp(ramp, "2027-03-06");
+  assert.deepEqual(["2027-03-05", "2027-03-06", "2027-04-01"].map((date) => caloriesAt(stopped, date)), [0, 150, 150]);
+
+  // Tidak pernah lebih dari 300 kkal di bawah plan.
+  assert.deepEqual(startRamp(setCalories(NO_DIET, "2027-03-01", -150), "2027-03-01").calories.map(({ value }) => value), [-300, -300, -150]);
+
+  const fasting = setFasting(setFasting(NO_DIET, "2027-02-08", true), "2027-03-10", false);
+  assert.deepEqual(["2027-02-07", "2027-02-08", "2027-03-09", "2027-03-10"].map((date) => isFasting(fasting, date)), [false, true, true, false]);
+});
+
+test("saran kalori dari timbangan", () => {
+  const sunday = (week: number) => addDays("2027-03-07", week * 7);
+  const eaten: Checks = Object.fromEntries(dateRange("2027-03-01", "2027-05-30").map((date) => [date, ["intake"]]));
+  const advise = (kg: (number | null)[], extra: Partial<Parameters<typeof calorieAdvice>[0]> = {}) =>
+    calorieAdvice({
+      diet: NO_DIET, checks: eaten, meals: {}, estimate: null, today: sunday(kg.length - 1),
+      weights: kg.flatMap((value, i) => (value === null ? [] : [{ date: sunday(i), kg: value }])), ...extra,
+    });
+  const kind = (...kg: (number | null)[]) => advise(kg).kind;
+
+  assert.equal(kind(70, 70.2), "belum");
+  assert.equal(kind(70, 70.2, 70.4), "pas");
+  assert.equal(kind(70, 70, 70), "tambah");
+  assert.equal(kind(70, 70.1, 70.1), "tambah");
+  // Satu timbangan yang turun sendiri belum mengubah target.
+  assert.equal(kind(70, 70.3, 69.9), "lambat");
+  assert.equal(kind(70, null, 70), "tambah");
+  assert.equal(kind(70, 70.2, null, 70.4), "pas");
+  assert.equal(kind(70, 70.6, 71.2), "cepat");
+  assert.equal(kind(70, 70.6, 71.2, 71.8), "kurangi");
+  assert.equal(kind(70, 70.6, 71.1, 71.7), "cepat");
+
+  // Plan melarang mengurangi kalori selama berat masih di bawah perkiraan.
+  assert.equal(advise([70, 70.6, 71.2, 71.8], { estimate: Array(14).fill(80) }).kind, "cepat");
+  assert.equal(advise([70, 70.6, 71.2, 71.8], { estimate: Array(14).fill(60) }).kind, "kurangi");
+
+  // Makan yang belum rutin dibenahi dulu, bukan ditambah.
+  const days = dateRange(sunday(0), sunday(2));
+  const lazy = advise([70, 70, 70], {
+    checks: Object.fromEntries(days.slice(0, 5).map((date) => [date, ["intake"]])), meals: Object.fromEntries(days.map((date) => [date, [1, 2, 3, 4]])),
+  });
+  assert.deepEqual(lazy, { kind: "rutinkan", done: 5, total: 14, meal: 0 });
+
+  // Sesudah target berubah, timbangan lama tidak dipakai lagi.
+  const first = setCalories(NO_DIET, sunday(2), 150);
+  assert.equal(advise([70, 70, 70], { diet: first }).kind, "belum");
+  assert.equal(advise([70, 70, 70, 70], { diet: first }).kind, "belum");
+  const again = advise([70, 70, 70, 70, 70], { diet: first });
+  assert.ok(again.kind === "tambah" && again.next === 300 && !again.doctor);
+  const third = advise([70, 70, 70], { diet: setCalories(NO_DIET, sunday(0), 300) });
+  assert.ok(third.kind === "tambah" && third.doctor);
+  assert.equal(advise([70, 70, 70], { diet: setCalories(NO_DIET, sunday(0), 450) }).kind, "dokter");
+  assert.equal(advise([70, 70, 70], { diet: startRamp(NO_DIET, sunday(2)) }).kind, "bertahap");
+  assert.equal(advise([70, 70, 70], { today: sunday(4) }).kind, "belum");
 });

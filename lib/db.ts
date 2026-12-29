@@ -2,6 +2,7 @@ import "server-only";
 import { Pool, type QueryResultRow } from "pg";
 import type { ItemId } from "./plan.ts";
 import type { Checks } from "./stats.ts";
+import { NO_DIET, SLOTS, type Diet, type Meals } from "./diet.ts";
 import type { Estimate, Intake } from "./input.ts";
 
 // Dikunci supaya dua permintaan pertama tidak membuat tabel bersamaan.
@@ -13,6 +14,7 @@ const SCHEMA = `
     checked_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (date, item)
   );
+  CREATE TABLE IF NOT EXISTS meals (date date PRIMARY KEY, slots int[] NOT NULL);
   CREATE TABLE IF NOT EXISTS notes (date date PRIMARY KEY, body text NOT NULL);
   CREATE TABLE IF NOT EXISTS weigh_ins (date date PRIMARY KEY, kg numeric(5, 2) NOT NULL);
   CREATE TABLE IF NOT EXISTS tests (
@@ -59,6 +61,20 @@ export async function setCheck(date: string, item: ItemId, checked: boolean) {
       : "DELETE FROM checks WHERE date = $1 AND item = $2",
     [date, item],
   );
+}
+
+export async function getMeals(): Promise<Meals> {
+  const rows = await query<{ date: string; slots: number[] }>("SELECT date::text, slots FROM meals");
+  return Object.fromEntries(rows.map((row) => [row.date, row.slots]));
+}
+
+/** Intake ikut tercentang kalau semua makan sudah, dan sebaliknya. */
+export async function setMeals(date: string, slots: number[]) {
+  await query(
+    "INSERT INTO meals (date, slots) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET slots = EXCLUDED.slots",
+    [date, slots],
+  );
+  await setCheck(date, "intake", slots.length === SLOTS.length);
 }
 
 export async function getNotes(): Promise<Record<string, string>> {
@@ -130,6 +146,9 @@ export const getEstimate = () => getSetting<Estimate>("estimate");
 export const setEstimate = (estimate: Estimate) => setSetting("estimate", estimate);
 export const getIntake = () => getSetting<Intake>("intake");
 export const setIntake = (intake: Intake) => setSetting("intake", intake);
+
+export const getDiet = async (): Promise<Diet> => (await getSetting<Diet>("diet")) ?? NO_DIET;
+export const setDiet = (diet: Diet) => setSetting("diet", diet);
 
 export async function countLoginFailures(): Promise<number> {
   const rows = await query<{ count: number }>(

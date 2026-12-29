@@ -238,7 +238,13 @@ h4 { margin: 0; font-size: 1rem; }
 /* Makanan */
 .meals { list-style: none; padding: 0; display: grid; gap: 12px; }
 .meals > li { display: grid; gap: 10px; }
-.meal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+/* Di dalam card makan, centangannya tidak perlu kotak sendiri. */
+.meals .check { min-height: 0; padding: 0; background: none; border: 0; border-radius: 4px; }
+.meals .check strong { font-size: 1rem; }
+.meals > li:has([aria-checked="true"]) { background: var(--accent-soft); border-color: var(--accent); }
+.modes { display: grid; gap: 24px; }
+.modes > div { display: grid; gap: 8px; justify-items: start; }
+.sources { display: grid; gap: 6px; }
 .meals ul { list-style: none; padding: 0; display: grid; gap: 8px; }
 .meals ul li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .swap { display: block; line-height: 1.4; }

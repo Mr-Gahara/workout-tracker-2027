@@ -6,6 +6,7 @@ import { EXERCISE_FIGURES, WORK_LABEL } from "../lib/exercise-figures.ts";
 import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
 import { guideFor } from "../lib/guide.ts";
 import { ID, decimal, doseText, translator } from "../lib/i18n.ts";
+import { mealNames } from "../lib/diet.ts";
 import { mealPlan } from "../lib/meals.ts";
 import { ITEM_LABEL, MONTH_NAMES, PHASES, PLAN_START, addDays, dateRange, dayName, fullDate, planFor } from "../lib/plan.ts";
 import { TESTS, VERDICT } from "../lib/review.ts";
@@ -61,7 +62,7 @@ test("semua teks punya terjemahan bahasa Inggris", () => {
     }
   }
   for (const { name, focus } of PHASES) add(name, focus);
-  add(...Object.values(ITEM_LABEL), ...Object.values(WORK_LABEL), ...Object.values(VERDICT), ...TESTS.map(({ label }) => label), ...MONTH_NAMES);
+  add(...mealNames(false), ...mealNames(true), ...Object.values(ITEM_LABEL), ...Object.values(WORK_LABEL), ...Object.values(VERDICT), ...TESTS.map(({ label }) => label), ...MONTH_NAMES);
 
   assert.deepEqual([...texts].filter((text) => !(text in EN)), []);
 });
@@ -74,13 +75,13 @@ test("isian di dalam terjemahan sama dengan teks aslinya", () => {
 });
 
 test("menu bahasa Inggris hanya memakai teks yang sudah diterjemahkan", () => {
-  for (let seed = 0; seed < 60; seed++) {
+  for (let seed = 0; seed < 120; seed++) {
     const missing = new Set<string>();
     const strict = Object.assign((text: string, values?: Record<string, string | number>) => {
       if (!(text in EN)) missing.add(text);
       return en(text, values);
     }, { lang: "en" as const });
-    mealPlan([2000, 100, 270, 60, 30, 2.5], seed, strict);
+    mealPlan([2000, 100, 270, 60, 30, 2.5], seed, strict, seed % 2 === 1);
     assert.deepEqual([...missing], []);
   }
 });

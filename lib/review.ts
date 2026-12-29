@@ -94,7 +94,7 @@ export function reviewTest(cycle: number, { tests, checks, weights, estimate, to
     const expected = weight && estimate && estimateAt(estimate, weight.date);
     const gaining = estimate && estimateAt(estimate, to)! > estimateAt(estimate, from)!;
     if (weight && expected && gaining && expected - weight.kg > 0.5) {
-      tips.push(tip("Beratmu {gap} kg di bawah perkiraan plan. Tambah porsi nasi atau lauk.", { gap: Math.round((expected - weight.kg) * 10) / 10 }));
+      tips.push(tip("Beratmu {gap} kg di bawah perkiraan plan. Ikuti saran kalori di Badan, tab Berat.", { gap: Math.round((expected - weight.kg) * 10) / 10 }));
     }
     tips.push(
       tip("Tidur tidak dicatat di web ini, jadi cek sendiri. Usahakan 7–9 jam semalam, apalagi di malam sebelum tes."),

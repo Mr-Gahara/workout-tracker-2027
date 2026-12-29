@@ -7,7 +7,7 @@ import { WeighForm, WeighSteps } from "@/components/weigh-form";
 import { fullDate } from "@/lib/plan";
 
 /** Sengaja tidak bisa ditutup. Hilang sendiri setelah berat tersimpan. */
-export function WeighDialog({ date }: { date: string }) {
+export function WeighDialog({ date, fasting }: { date: string; fasting: boolean }) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -34,7 +34,7 @@ export function WeighDialog({ date }: { date: string }) {
         <p>{t("Isi berat badanmu dulu sebelum mulai. Halaman lain terbuka setelah ini tersimpan.")}</p>
         <WeighForm date={date} />
         <h3>{t("Cara menimbang")}</h3>
-        <WeighSteps />
+        <WeighSteps fasting={fasting} />
       </div>
     </dialog>
   );

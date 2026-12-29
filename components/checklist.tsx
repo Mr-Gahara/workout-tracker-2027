@@ -2,33 +2,27 @@
 
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
-import { toggleItem } from "@/app/actions";
+import { toggleItem, type Result } from "@/app/actions";
 import { useT } from "@/components/lang";
 import { ITEM_LABEL, type ItemId } from "@/lib/plan";
 
-const HINT: Partial<Record<ItemId, string>> = {
-  kardio: "Sesudah latihan otot",
-  intake: "Target makan hari ini tercapai",
-};
-
-type Props = { date: string; items: ItemId[]; checked: ItemId[] };
-
-export function Checklist({ date, items, checked }: Props) {
+/** Centangan langsung berubah di layar, lalu disimpan. Kalau gagal, kembali seperti semula. */
+export function useChecks<T>(checked: T[], save: (item: T, on: boolean) => Promise<Result>) {
   const router = useRouter();
   const t = useT();
   const [, startTransition] = useTransition();
   const [error, setError] = useState("");
-  const [shown, apply] = useOptimistic(checked, (current, { item, on }: { item: ItemId; on: boolean }) =>
+  const [shown, apply] = useOptimistic(checked, (current, { item, on }: { item: T; on: boolean }) =>
     on ? [...current, item] : current.filter((other) => other !== item),
   );
 
-  function toggle(item: ItemId) {
+  function toggle(item: T) {
     const on = !shown.includes(item);
     setError("");
     startTransition(async () => {
       apply({ item, on });
       try {
-        const result = await toggleItem(date, item, on);
+        const result = await save(item, on);
         if (!result.ok) {
           setError(result.message);
           router.refresh();
@@ -39,28 +33,46 @@ export function Checklist({ date, items, checked }: Props) {
     });
   }
 
+  return { shown, toggle, error };
+}
+
+type ButtonProps = { on: boolean; title: string; hint: string; onClick: () => void };
+
+export function CheckButton({ on, title, hint, onClick }: ButtonProps) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} className="check" onClick={onClick}>
+      <span className="box" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 10.5l4 4 8-9" />
+        </svg>
+      </span>
+      <span>
+        <strong>{title}</strong>
+        <span className="small muted">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+type Props = { date: string; items: ItemId[]; checked: ItemId[]; /** Jumlah makan yang sudah dicentang. */ eaten?: number };
+
+export function Checklist({ date, items, checked, eaten }: Props) {
+  const t = useT();
+  const { shown, toggle, error } = useChecks(checked, (item, on) => toggleItem(date, item, on));
+
+  function hint(item: ItemId) {
+    if (item === "kardio") return t("Sesudah latihan otot");
+    if (item !== "intake") return t("Semua gerakan otot ini selesai");
+    if (eaten === undefined || shown.includes(item)) return t("Target makan hari ini tercapai");
+    return t("{done} dari 5 makan. Tercentang sendiri kalau semuanya sudah.", { done: eaten });
+  }
+
   return (
     <>
       <ul className="checks">
         {items.map((item) => (
           <li key={item}>
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={shown.includes(item)}
-              className="check"
-              onClick={() => toggle(item)}
-            >
-              <span className="box" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 10.5l4 4 8-9" />
-                </svg>
-              </span>
-              <span>
-                <strong>{t(ITEM_LABEL[item])}</strong>
-                <span className="small muted">{t(HINT[item] ?? "Semua gerakan otot ini selesai")}</span>
-              </span>
-            </button>
+            <CheckButton on={shown.includes(item)} title={t(ITEM_LABEL[item])} hint={hint(item)} onClick={() => toggle(item)} />
           </li>
         ))}
       </ul>

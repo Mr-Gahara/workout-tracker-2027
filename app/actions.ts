@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { appPassword, passwordMatches, requireLogin, startSession } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
+import { SLOTS, calorieAdvice, mealsEaten, rampEnd, setCalories, setFasting, startRamp, stopRamp, type Diet } from "@/lib/diet";
 import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
 import { inRange, isTestDeadline, isWeighDay, openTest, planFor, todayWib, type ItemId } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
@@ -38,15 +39,56 @@ export async function login(_: Result | null, form: FormData): Promise<Result> {
 }
 
 /** Hanya hari ini (WIB) yang bisa diisi. Tanggal dari browser cuma dicocokkan. */
-export async function toggleItem(date: string, item: ItemId, checked: boolean): Promise<Result> {
-  await requireLogin();
+async function whyClosed(date: string, item: ItemId): Promise<Result | null> {
   const today = todayWib(now());
   if (date !== today) return fail(DAY_CLOSED);
   if (!planFor(today)?.items.includes(item)) return fail("Tidak ada di jadwal hari ini.");
   if (isWeighDay(today) && !(await db.hasWeight(today))) return fail("Isi berat badan dulu.");
   if (isTestDeadline(today) && !(await db.hasTest(openTest(today)!))) return fail("Isi tes awal siklus dulu.");
-  await db.setCheck(today, item, checked === true);
+  return null;
+}
+
+export async function toggleItem(date: string, item: ItemId, checked: boolean): Promise<Result> {
+  await requireLogin();
+  const closed = await whyClosed(date, item);
+  if (closed) return closed;
+  await db.setCheck(date, item, checked === true);
+  // Centangan sebagian tetap disimpan, supaya Intake yang tersentuh tidak menghapusnya.
+  if (item === "intake" && checked !== true && (await db.getMeals())[date]?.length === SLOTS.length) await db.setMeals(date, []);
   return saved();
+}
+
+export async function toggleMeal(date: string, slot: number, checked: boolean): Promise<Result> {
+  await requireLogin();
+  const closed = await whyClosed(date, "intake");
+  if (closed) return closed;
+  const eaten = mealsEaten(await db.getChecks(), await db.getMeals(), date);
+  await db.setMeals(date, SLOTS.filter((other) => (other === slot ? checked === true : eaten.includes(other))));
+  return saved();
+}
+
+export type DietChange = "puasa" | "puasa-selesai" | "bertahap" | "bertahap-selesai" | "terapkan" | "biarkan" | "kembali";
+
+/** Sarannya dihitung ulang di server, jadi tombol yang tertekan dua kali tidak menambah dua kali. */
+export async function changeDiet(change: DietChange): Promise<Result> {
+  await requireLogin();
+  const today = todayWib(now());
+  if (!inRange(today)) return fail("Baru bisa dipakai mulai 1 Januari 2027.");
+  const diet = await db.getDiet();
+  const store = async (next: Diet) => {
+    await db.setDiet(next);
+    return saved();
+  };
+  if (change === "puasa" || change === "puasa-selesai") return store(setFasting(diet, today, change === "puasa"));
+  if (change === "bertahap") return store(startRamp(diet, today));
+  if (change === "bertahap-selesai") return store(stopRamp(diet, today));
+  if (change === "kembali") return rampEnd(diet, today) ? fail("Hentikan mode naik bertahap dulu.") : store(setCalories(diet, today, 0));
+
+  const [weights, checks, meals, estimate] = await Promise.all([db.getWeights(), db.getChecks(), db.getMeals(), db.getEstimate()]);
+  if (change === "biarkan") return store({ ...diet, ignored: weights.at(-1)?.date ?? null });
+  const advice = calorieAdvice({ diet, weights, checks, meals, estimate, today });
+  if (advice.kind !== "tambah" && advice.kind !== "kurangi") return fail("Sarannya sudah diterapkan atau sudah berubah.");
+  return store(setCalories(diet, today, advice.next));
 }
 
 export async function saveNote(date: string, _: Result | null, form: FormData): Promise<Result> {

@@ -24,11 +24,11 @@ export function WeighForm({ date, kg }: { date: string; kg?: number }) {
   );
 }
 
-export function WeighSteps() {
+export function WeighSteps({ fasting = false }: { fasting?: boolean }) {
   const t = useT();
   return (
     <ol className="steps">
-      <li>{t("Timbang pagi setelah bangun dan buang air, sebelum makan, minum, atau latihan.")}</li>
+      <li>{t(fasting ? "Selama puasa, timbang setelah bangun dan buang air, sebelum sahur." : "Timbang pagi setelah bangun dan buang air, sebelum makan, minum, atau latihan.")}</li>
       <li>{t("Taruh timbangan di lantai keras dan rata, bukan di karpet. Pastikan angkanya 0 sebelum dinaiki.")}</li>
       <li>{t("Lepas sepatu, kosongkan kantong, dan pakai baju tipis yang sama setiap kali.")}</li>
       <li>{t("Berdiri tegak dan diam, berat terbagi rata di dua kaki, sampai angkanya berhenti.")}</li>
