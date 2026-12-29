@@ -159,10 +159,10 @@ export const EXERCISE_FIGURES: Record<string, ExerciseFigure> = {
     stand([93, 30], { work: ["paha", "pantat"] }),
     squatLow({ work: ["paha", "pantat"] }),
   ], ["Kaki selebar bahu, tangan ke depan", "Diam 2 detik di bawah, baru berdiri"]),
-  "Squat Lompat": figure(["paha", "pantat", "betis"], [
-    pose([48, 74], 30, [44, 70], [58, 100], { work: ["paha", "pantat"] }),
+  "Squat Lompat": figure(["paha", "betis"], [
+    pose([48, 74], 30, [44, 70], [58, 100], { work: ["paha", "betis"] }),
     pose([60, 48], 4, [68, -10], [58, 86], { toe: 60, work: ["paha", "betis"], arrows: [go([86, 70], [86, 48])] }),
-    pose([48, 74], 30, [84, 62], [58, 100], { work: ["paha", "pantat"] }),
+    pose([48, 74], 30, [84, 62], [58, 100], { work: ["paha", "betis"] }),
   ], ["Turun setengah squat", "Lompat", "Mendarat pelan dengan lutut ditekuk"], true),
   "Squat Satu Kaki ke Kursi": figure(["paha", "pantat"], [
     pose([52, 62], 0, [82, 36], [52, 100], { farFoot: [80, 86], farToe: -20, chair: [10, 36, 81], work: ["paha", "pantat"] }),

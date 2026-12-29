@@ -9,7 +9,7 @@ import { Drawing, Figure, motionFrames } from "@/components/figure";
 import { EXERCISE_FIGURES } from "@/lib/exercise-figures";
 import { FIGURES } from "@/lib/figures";
 import { ITEM_LABEL, type ItemId, type Muscle } from "@/lib/plan";
-import { INITIAL, advance, shownSeconds, type Action, type Player, type Step, type StepKind } from "@/lib/player";
+import { INITIAL, advance, shownSeconds, trainedMuscles, type Action, type Player, type Step, type StepKind } from "@/lib/player";
 
 const KIND_LABEL: Record<StepKind, string> = {
   pemanasan: "Pemanasan", latihan: "Latihan", kardio: "Kardio", pendinginan: "Pendinginan",
@@ -188,10 +188,12 @@ export function WorkoutPlayer({ date, steps, muscles }: Props) {
             </>
           )}
 
-          <div className="pair">
-            <button type="button" className="button plain" disabled={state.step === 0} onClick={() => jump(state.step - 1)}>Sebelumnya</button>
-            <button type="button" className="button plain" onClick={() => jump(state.step + 1)}>{next ? "Lewati" : "Akhiri"}</button>
-          </div>
+          {state.mode !== "istirahat" && (
+            <div className="pair">
+              <button type="button" className="button plain" disabled={state.step === 0} onClick={() => jump(state.step - 1)}>Kembali</button>
+              <button type="button" className="button plain" onClick={() => jump(state.step + 1)}>{next ? "Lewati gerakan" : "Akhiri"}</button>
+            </div>
+          )}
           {step.kind === "pemanasan" && (
             <button type="button" className="button plain" onClick={() => jump(firstExercise)}>Langsung ke latihan</button>
           )}
@@ -235,7 +237,9 @@ function Finish({ date, steps, state, muscles, onBack, onReset }: FinishProps) {
   const finished = (kind: StepKind) => steps.filter((step, i) => step.kind === kind && state.done.includes(i)).length;
   const planned = steps.filter(({ kind }) => kind === "latihan").length;
   const minutes = state.startedAt && state.finishedAt ? Math.max(1, Math.round((state.finishedAt - state.startedAt) / 60_000)) : 0;
-  const items: ItemId[] = [...(finished("latihan") > 0 ? muscles : []), ...(finished("kardio") > 0 ? (["kardio"] as const) : [])];
+  const trained = trainedMuscles(steps, state.done, muscles);
+  const unfinished = muscles.filter((muscle) => !trained.includes(muscle)).map((muscle) => ITEM_LABEL[muscle].toLowerCase()).join(", ");
+  const items: ItemId[] = [...trained, ...(finished("kardio") > 0 ? (["kardio"] as const) : [])];
   const names = items.map((item) => ITEM_LABEL[item].toLowerCase()).join(", ");
 
   async function save() {
@@ -268,8 +272,9 @@ function Finish({ date, steps, state, muscles, onBack, onReset }: FinishProps) {
       {items.length > 0 ? (
         <button type="button" className="button" disabled={saving} onClick={save}>{saving ? "Menyimpan…" : `Centang ${names}`}</button>
       ) : (
-        <p>Belum ada gerakan yang selesai, jadi belum ada yang dicentang.</p>
+        <p>Belum ada bagian yang selesai penuh, jadi belum ada yang bisa dicentang dari sini.</p>
       )}
+      {unfinished && <p>Gerakan {unfinished} belum lengkap. Kalau menurutmu sudah cukup, centang sendiri di Hari ini.</p>}
       {message && <p role="status" className="error">{message}</p>}
       <div className="pair">
         <button type="button" className="button plain" onClick={onBack}>Kembali</button>

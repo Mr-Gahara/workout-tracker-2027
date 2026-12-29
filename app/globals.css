@@ -187,6 +187,14 @@ details[open] > summary { margin-bottom: 8px; }
 .test-move { padding: 14px 0; border-bottom: 1px solid var(--line); }
 h4 { margin: 0; font-size: 1rem; }
 
+/* Layar HP pendek: tombol mulai harus tetap terlihat */
+@media (max-height: 740px) and (max-width: 959px) {
+  .motion svg { max-width: 130px; }
+  .clock { font-size: 3.25rem; }
+  .timer { gap: 8px; }
+  .player { gap: 10px; }
+}
+
 /* Makanan */
 .meals { list-style: none; padding: 0; display: grid; gap: 12px; }
 .meals > li { display: grid; gap: 10px; }

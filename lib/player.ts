@@ -1,5 +1,6 @@
 import { HOW_TO } from "./exercises.ts";
 import type { Guide } from "./guide.ts";
+import type { Muscle } from "./plan.ts";
 import type { Workout } from "./workout.ts";
 
 export type StepKind = "pemanasan" | "latihan" | "kardio" | "pendinginan";
@@ -82,6 +83,14 @@ export const elapsedMs = ({ since, elapsed }: Player, now: number) => elapsed + 
 export function shownSeconds(state: Player, now: number) {
   const passed = elapsedMs(state, now) / 1000;
   return state.length === null ? Math.floor(passed) : Math.max(0, Math.ceil(state.length - passed));
+}
+
+/** Otot yang semua gerakannya sudah dikerjakan. Yang dilewati sebagian tidak ikut. */
+export function trainedMuscles(steps: Step[], done: number[], muscles: Muscle[]): Muscle[] {
+  return muscles.filter((muscle) =>
+    // Di hari satu otot, gerakan bantu dari kelompok lain tetap milik otot itu.
+    steps.every(({ kind, name }, i) => kind !== "latihan" || done.includes(i) || (muscles.length > 1 && HOW_TO[name].muscle !== muscle)),
+  );
 }
 
 function moveTo(state: Player, steps: Step[], step: number, now: number): Player {

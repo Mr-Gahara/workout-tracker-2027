@@ -7,8 +7,8 @@ import { equivalents } from "../lib/food.ts";
 import { guideFor } from "../lib/guide.ts";
 import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
 import { mealPlan } from "../lib/meals.ts";
-import { CYCLES, END, PHASES, PLAN_START, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
-import { INITIAL, advance, buildSteps, parseDose, shownSeconds, type Player } from "../lib/player.ts";
+import { CYCLES, END, MUSCLES, PHASES, PLAN_START, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
+import { INITIAL, advance, buildSteps, parseDose, shownSeconds, trainedMuscles, type Player } from "../lib/player.ts";
 import { dayStatus, itemTallies, monthlyPeriods, percent, streaks, tally, weeklyPeriods, type Checks } from "../lib/stats.ts";
 import { workoutFor } from "../lib/workout.ts";
 
@@ -253,4 +253,23 @@ test("mode latihan", () => {
   state = advance(state, { type: "pindah", step: steps.length, now: 60_000 }, steps);
   assert.equal(state.mode, "selesai");
   assert.deepEqual(state.done, [first]);
+});
+
+test("otot baru bisa dicentang kalau semua gerakannya selesai", () => {
+  for (const date of dateRange(PLAN_START, END)) {
+    const plan = planFor(date)!;
+    const guide = guideFor(plan);
+    if (!guide) continue;
+    const muscles = MUSCLES.filter((muscle) => plan.items.includes(muscle));
+    const steps = buildSteps(guide, workoutFor(plan)!);
+    const all = steps.map((_, i) => i);
+    assert.deepEqual(trainedMuscles(steps, [], muscles), [], date);
+    assert.deepEqual(trainedMuscles(steps, all, muscles), muscles, date);
+    if (muscles.length === 1) continue;
+    for (const muscle of muscles) {
+      const own = all.filter((i) => HOW_TO[steps[i].name]?.muscle === muscle);
+      assert.ok(own.length > 0, `${date} tidak punya gerakan ${muscle}`);
+      assert.deepEqual(trainedMuscles(steps, own, muscles), [muscle], date);
+    }
+  }
 });
