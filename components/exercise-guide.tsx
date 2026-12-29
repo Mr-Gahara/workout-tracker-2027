@@ -27,10 +27,21 @@ export function ExerciseGuide({ name, motion = true }: { name: string; /** Mode 
   );
 }
 
-/** Gambar kecil di samping nama gerakan. */
-export function ExerciseThumb({ name }: { name: string }) {
+/** Satu baris gerakan dengan gambar kecil. Diketuk untuk melihat caranya. */
+export function ExerciseRow({ name, title, detail }: { name: string; title: string; detail: string }) {
   const { frames } = EXERCISE_FIGURES[name];
-  return <Thumb frame={frames[Math.min(1, frames.length - 1)]} />;
+  return (
+    <details className="exercise">
+      <summary>
+        <Thumb frame={frames[Math.min(1, frames.length - 1)]} />
+        <span>
+          {title}
+          <span className="small muted">{detail}</span>
+        </span>
+      </summary>
+      <ExerciseGuide name={name} />
+    </details>
+  );
 }
 
 export function FigureLegend() {

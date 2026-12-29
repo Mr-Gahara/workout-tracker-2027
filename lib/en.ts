@@ -860,4 +860,7 @@ export const EN: Record<string, string> = {
   "Isi tes siklus {cycle}": "Fill in the cycle {cycle} test",
   "Lihat cara tesnya": "See how the test works",
   "Laman tes terbuka sendiri di minggu pertama siklus. Senin sampai Sabtu masih bisa dilewati. Di hari Minggu harus diisi dulu, dan sesudah Minggu itu tesnya dianggap terlewat.": "The test page opens by itself in the first week of a cycle. You can skip it from Monday to Saturday. On Sunday it must be filled in first, and after that Sunday the test counts as missed.",
+  "Ketuk hari untuk melihat gerakannya, lalu ketuk gerakan untuk melihat gambar caranya.": "Tap a day to see its exercises, then tap an exercise to see how it is done.",
+  "Tidak ada latihan. Cukup penuhi target makan.": "No training. Just meet your food target.",
+  "Pagi harinya timbang badan.": "Weigh yourself in the morning.",
 };

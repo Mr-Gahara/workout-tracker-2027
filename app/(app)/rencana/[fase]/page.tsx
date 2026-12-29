@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bar } from "@/components/bar";
-import { ExerciseGuide, ExerciseThumb, FigureLegend } from "@/components/exercise-guide";
+import { ExerciseRow, FigureLegend } from "@/components/exercise-guide";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks } from "@/lib/db";
@@ -99,29 +99,20 @@ export default async function PhasePage(props: Props) {
                   {exercises.map(({ name, unit }, i) => {
                     const { from, to } = progression(phase.number, session, i);
                     return (
-                      <details key={name} className="exercise">
-                        <summary>
-                          <ExerciseThumb name={name} />
-                          <span>
-                            {i + 1}. {t(name)}
-                            <span className="small muted">{from.sets} × {from.reps} → {to.sets} × {to.reps} {t(unit)}</span>
-                          </span>
-                        </summary>
-                        <ExerciseGuide name={name} />
-                      </details>
+                      <ExerciseRow
+                        key={name}
+                        name={name}
+                        title={`${i + 1}. ${t(name)}`}
+                        detail={`${from.sets} × ${from.reps} → ${to.sets} × ${to.reps} ${t(unit)}`}
+                      />
                     );
                   })}
                   {cardio && (
-                    <details className="exercise">
-                      <summary>
-                        <ExerciseThumb name={cardio.name} />
-                        <span>
-                          {t("Kardio")}: {t(cardio.name).toLowerCase()}
-                          <span className="small muted">{cardio.minutes[0]} → {t("{n} menit", { n: cardio.minutes[cardio.minutes.length - 1] })}</span>
-                        </span>
-                      </summary>
-                      <ExerciseGuide name={cardio.name} />
-                    </details>
+                    <ExerciseRow
+                      name={cardio.name}
+                      title={`${t("Kardio")}: ${t(cardio.name).toLowerCase()}`}
+                      detail={`${cardio.minutes[0]} → ${t("{n} menit", { n: cardio.minutes[cardio.minutes.length - 1] })}`}
+                    />
                   )}
                 </div>
               </article>

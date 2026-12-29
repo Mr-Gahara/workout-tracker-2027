@@ -297,8 +297,13 @@ h4 { margin: 0; font-size: 1rem; }
 
 /* Rencana */
 .week { list-style: none; padding: 0; }
-.week li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.week li[aria-current] { font-weight: 650; }
+.week > li { border-bottom: 1px solid var(--line); }
+.week > li > details > summary { display: flex; align-items: center; gap: 12px; padding: 12px 0; font-weight: 400; list-style: none; }
+.week > li[aria-current] > details > summary { font-weight: 650; }
+.week > li > details > summary > span:first-child { flex: 1; }
+.week > li > details > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: 0 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.week > li > details[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.week > li > details > :last-child { padding-bottom: 14px; }
 .phase { display: flex; flex-direction: column; gap: 14px; color: inherit; text-decoration: none; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .phase[aria-current] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .phase .bars { gap: 12px; }

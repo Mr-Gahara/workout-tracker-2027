@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Bar } from "@/components/bar";
+import { ExerciseRow, FigureLegend } from "@/components/exercise-guide";
 import { Rich } from "@/components/lang";
 import { Tabs } from "@/components/tabs";
 import type { Translate } from "@/lib/i18n";
@@ -8,11 +9,12 @@ import { now } from "@/lib/clock";
 import { getChecks } from "@/lib/db";
 import {
   END, ITEM_LABEL, PHASES, PLAN_START, addDays, dateRange, dayName, daysBetween, formatDate, formatShort,
-  isMuscle, mondayOf, planFor, todayWib,
+  isMuscle, isWeighDay, mondayOf, planFor, todayWib,
 } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { dayStatus, tally, type DayStatus } from "@/lib/stats";
 import { openTestFirst } from "@/lib/test-week";
+import { workoutFor } from "@/lib/workout";
 
 const STATUS: Record<DayStatus, string> = {
   lengkap: "✓ Lengkap",
@@ -28,6 +30,35 @@ function daySummary(date: string, t: Translate) {
   return [...plan.items.filter(isMuscle), ...plan.items.filter((item) => item === "kardio")]
     .map((item, i) => (i === 0 ? t(ITEM_LABEL[item]) : t(ITEM_LABEL[item]).toLowerCase()))
     .join(", ");
+}
+
+/** Isi satu hari: semua gerakan dengan set dan jumlah persis untuk tanggal itu. */
+function DayMoves({ date, t }: { date: string; t: Translate }) {
+  const workout = workoutFor(planFor(date)!);
+  if (!workout) {
+    return (
+      <p>
+        {t("Tidak ada latihan. Cukup penuhi target makan.")}
+        {isWeighDay(date) && ` ${t("Pagi harinya timbang badan.")}`}
+      </p>
+    );
+  }
+  const { exercises, cardio } = workout;
+  return (
+    <div>
+      {exercises.map(({ name, unit, sets, reps, rest }, i) => (
+        <ExerciseRow
+          key={name}
+          name={name}
+          title={`${i + 1}. ${t(name)}`}
+          detail={`${sets} set${t.lang === "en" ? "s" : ""} × ${reps} ${t(unit)}, ${t("Istirahat {rest} detik tiap set", { rest }).toLowerCase()}`}
+        />
+      ))}
+      {cardio && (
+        <ExerciseRow name={cardio.name} title={`${t("Kardio")}: ${t(cardio.name).toLowerCase()}`} detail={t("{n} menit, santai", { n: cardio.minutes })} />
+      )}
+    </div>
+  );
 }
 
 export default async function PlanPage() {
@@ -67,11 +98,18 @@ export default async function PlanPage() {
         { id: "minggu", label: before ? "Minggu pertama" : after ? "Minggu terakhir" : "Minggu ini", content: (
         <section className="section">
           <h2>{t(before ? "Minggu pertama" : after ? "Minggu terakhir" : "Minggu ini")}</h2>
+          <p className="muted">{t("Ketuk hari untuk melihat gerakannya, lalu ketuk gerakan untuk melihat gambar caranya.")}</p>
+          <FigureLegend />
           <ul className="week">
             {dateRange(monday, addDays(monday, 6)).map((date) => (
               <li key={date} aria-current={date === today ? "date" : undefined}>
-                <span>{t(dayName(date))}: {daySummary(date, t)}</span>
-                <span className="muted">{t(STATUS[dayStatus(checks, date, today)])}</span>
+                <details open={date === today}>
+                  <summary>
+                    <span>{t(dayName(date))}: {daySummary(date, t)}</span>
+                    <span className="muted">{t(STATUS[dayStatus(checks, date, today)])}</span>
+                  </summary>
+                  <DayMoves date={date} t={t} />
+                </details>
               </li>
             ))}
           </ul>
