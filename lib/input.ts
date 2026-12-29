@@ -50,7 +50,7 @@ export type Target = number[];
 /** Target per siklus. Posisi 0 adalah siklus 1. */
 export type Intake = Record<DayKind, Target>[];
 
-/** Membaca baris seperti "Siklus 1 kardio : 2500 / 90 / 380 / 70 / 35 / 2,5". */
+/** Membaca baris "Siklus <nomor> <kardio|latihan|rest> : <enam angka dipisah garis miring>". */
 export function parseIntake(text: string): Intake | null {
   const intake: Intake = [];
   for (let cycle = 1; cycle <= CYCLE_COUNT; cycle++) {
