@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   END, ITEM_LABEL, MONTH_NAMES, START, addDays, dateRange, dayName, formatDate, planFor, weekday,
 } from "@/lib/plan";
+import { targetFor, type Intake } from "@/lib/input";
 import { dayStatus, type Checks, type DayStatus } from "@/lib/stats";
 
 const STATUS_LABEL: Record<DayStatus, string> = {
@@ -16,9 +17,9 @@ const STATUS_LABEL: Record<DayStatus, string> = {
 
 const MONTHS = Object.entries(Object.groupBy(dateRange(START, END), (date) => date.slice(0, 7)));
 
-type Props = { checks: Checks; notes: Record<string, string>; today: string };
+type Props = { checks: Checks; notes: Record<string, string>; intake: Intake | null; today: string };
 
-export function Calendar({ checks, notes, today }: Props) {
+export function Calendar({ checks, notes, intake, today }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
 
   return (
@@ -62,6 +63,7 @@ export function Calendar({ checks, notes, today }: Props) {
           status={dayStatus(checks, selected, today)}
           checked={checks[selected] ?? []}
           note={notes[selected]}
+          intake={intake}
           onMove={setSelected}
         />
       )}
@@ -74,11 +76,13 @@ type DetailProps = {
   status: DayStatus;
   checked: string[];
   note?: string;
+  intake: Intake | null;
   onMove: (date: string | null) => void;
 };
 
-function Detail({ date, status, checked, note, onMove }: DetailProps) {
+function Detail({ date, status, checked, note, intake, onMove }: DetailProps) {
   const plan = planFor(date)!;
+  const target = intake && targetFor(intake, plan);
   return (
     <div className="detail" aria-live="polite">
       <div className="detail-head">
@@ -97,6 +101,11 @@ function Detail({ date, status, checked, note, onMove }: DetailProps) {
           </li>
         ))}
       </ul>
+      {target && (
+        <p className="small muted">
+          Target {target[0]} kkal, protein {target[1]} g, karbo {target[2]} g, lemak {target[3]} g
+        </p>
+      )}
       {note && <p className="note">{note}</p>}
       <div className="actions">
         <button className="button plain compact" disabled={date === START} onClick={() => onMove(addDays(date, -1))}>Sebelumnya</button>

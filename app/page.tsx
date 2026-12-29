@@ -4,10 +4,11 @@ import { Checklist } from "@/components/checklist";
 import { Countdown } from "@/components/countdown";
 import { Nav } from "@/components/nav";
 import { SaveForm } from "@/components/save-form";
+import { TargetList } from "@/components/target-list";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getNotes, getTests, getWeights } from "@/lib/db";
-import { NOTE_MAX } from "@/lib/input";
+import { getChecks, getIntake, getNotes, getTests, getWeights } from "@/lib/db";
+import { NOTE_MAX, targetFor } from "@/lib/input";
 import { START, dayName, daysBetween, formatDate, lockTime, mondayOf, planFor, todayWib } from "@/lib/plan";
 import { streaks } from "@/lib/stats";
 
@@ -37,7 +38,9 @@ export default async function TodayPage() {
     );
   }
 
-  const [checks, notes, weights, tests] = await Promise.all([getChecks(), getNotes(), getWeights(), getTests()]);
+  const [checks, notes, weights, tests, intake] = await Promise.all([
+    getChecks(), getNotes(), getWeights(), getTests(), getIntake(),
+  ]);
   const streak = streaks(checks, today).current;
   const needsWeight = !weights.some((row) => row.week === mondayOf(today));
   const needsTest = plan.week === 1 && !tests.some((row) => row.cycle === plan.cycle);
@@ -59,6 +62,21 @@ export default async function TodayPage() {
         <section className="section" aria-label="Centangan hari ini">
           <Checklist key={today} date={today} items={plan.items} checked={checks[today] ?? []} />
           {streak > 0 && <p>Streak {streak} hari lengkap.</p>}
+        </section>
+
+        <section className="section">
+          <h2>Target intake hari ini</h2>
+          {intake ? (
+            <>
+              <TargetList target={targetFor(intake, plan)} />
+              <p className="small muted">
+                Tidak perlu tepat. Meleset 100 kkal atau 10 g protein tidak masalah. Kalau porsinya terasa banyak,
+                bagi jadi 4–5 kali makan.
+              </p>
+            </>
+          ) : (
+            <p><Link href="/badan#data-plan">Masukkan target kalori dan protein dari plan</Link></p>
+          )}
         </section>
 
         {(needsWeight || needsTest) && (

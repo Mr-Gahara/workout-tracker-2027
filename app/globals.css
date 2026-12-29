@@ -143,6 +143,10 @@ details[open] > summary { margin-bottom: 8px; }
 .figures dt { font-size: 0.9rem; color: var(--ink-2); }
 .figures dd { font-size: 1.75rem; font-weight: 650; line-height: 1.2; }
 
+.targets { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.targets dd { font-size: 1.4rem; }
+.targets dd span { font-size: 0.9rem; font-weight: 400; color: var(--ink-2); }
+
 /* Batang persentase */
 .bars { list-style: none; padding: 0; display: grid; gap: 14px; }
 .bar-head { display: flex; justify-content: space-between; gap: 12px; }

@@ -1,4 +1,4 @@
-import { CYCLES, CYCLE_COUNT, END, daysBetween } from "./plan.ts";
+import { CYCLES, CYCLE_COUNT, END, daysBetween, type DayPlan } from "./plan.ts";
 
 export const NOTE_MAX = 300;
 
@@ -32,6 +32,44 @@ export function parseEstimate(text: string): Estimate | null {
   const last = text.match(/Akhir\s*:\s*([\d.,]+)\s*kg/i);
   const value = last && parseWeight(last[1]);
   return value ? [...values, value] : null;
+}
+
+export const NUTRIENTS = [
+  { name: "kalori", label: "Kalori", unit: "kkal" },
+  { name: "protein", label: "Protein", unit: "g" },
+  { name: "karbo", label: "Karbo", unit: "g" },
+  { name: "lemak", label: "Lemak", unit: "g" },
+  { name: "serat", label: "Serat", unit: "g" },
+  { name: "air", label: "Air", unit: "liter" },
+] as const;
+
+const DAY_KINDS = ["kardio", "latihan", "rest"] as const;
+type DayKind = (typeof DAY_KINDS)[number];
+/** Angka berurutan sesuai NUTRIENTS. */
+export type Target = number[];
+/** Target per siklus. Posisi 0 adalah siklus 1. */
+export type Intake = Record<DayKind, Target>[];
+
+/** Membaca baris seperti "Siklus 1 kardio : 2500 / 90 / 380 / 70 / 35 / 2,5". */
+export function parseIntake(text: string): Intake | null {
+  const intake: Intake = [];
+  for (let cycle = 1; cycle <= CYCLE_COUNT; cycle++) {
+    const targets = {} as Record<DayKind, Target>;
+    for (const kind of DAY_KINDS) {
+      const match = text.match(new RegExp(`Siklus[ \\t]+${cycle}[ \\t]+${kind}[ \\t]*:([^\\n]*)`, "i"));
+      const values = (match?.[1] ?? "").split("/").map((part) => part.trim().replace(",", "."));
+      if (values.length !== NUTRIENTS.length || !values.every((value) => /^\d{1,5}(\.\d+)?$/.test(value))) return null;
+      targets[kind] = values.map(Number);
+    }
+    intake.push(targets);
+  }
+  return intake;
+}
+
+/** Tanggal 1-3 Januari memakai target rest day siklus 1. */
+export function targetFor(intake: Intake, plan: DayPlan): Target {
+  const kind = plan.rest ? "rest" : plan.items.includes("kardio") ? "kardio" : "latihan";
+  return intake[(plan.cycle ?? 1) - 1][kind];
 }
 
 export const estimatePoints = (estimate: Estimate) => [

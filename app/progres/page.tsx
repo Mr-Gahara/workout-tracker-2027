@@ -3,7 +3,7 @@ import { Calendar } from "@/components/calendar";
 import { Nav } from "@/components/nav";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getChecks, getNotes } from "@/lib/db";
+import { getChecks, getIntake, getNotes } from "@/lib/db";
 import { ITEM_LABEL, formatDate, formatShort, todayWib } from "@/lib/plan";
 import { cycleTallies, itemTallies, overallTally, percent, streaks, type Tally } from "@/lib/stats";
 
@@ -23,7 +23,7 @@ function Bar({ label, note, tally }: { label: string; note?: string; tally: Tall
 export default async function ProgressPage() {
   await requireLogin();
   const today = todayWib(now());
-  const [checks, notes] = await Promise.all([getChecks(), getNotes()]);
+  const [checks, notes, intake] = await Promise.all([getChecks(), getNotes(), getIntake()]);
   const { current, best } = streaks(checks, today);
   const cycles = cycleTallies(checks, today);
   const started = cycles.filter((cycle) => cycle.start <= today);
@@ -42,8 +42,8 @@ export default async function ProgressPage() {
 
         <section className="section">
           <h2>Kalender</h2>
-          <p className="muted">Ketuk tanggal untuk melihat isinya.</p>
-          <Calendar checks={checks} notes={notes} today={today} />
+          <p className="muted">Ketuk tanggal untuk melihat jadwal, target intake, dan hasilnya.</p>
+          <Calendar checks={checks} notes={notes} intake={intake} today={today} />
         </section>
 
         <section className="section">

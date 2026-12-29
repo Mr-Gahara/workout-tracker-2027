@@ -1,10 +1,10 @@
-import { saveEstimate, saveTest, saveWeight } from "@/app/actions";
+import { savePlanData, saveTest, saveWeight } from "@/app/actions";
 import { Nav } from "@/components/nav";
 import { SaveForm } from "@/components/save-form";
 import { WeightChart } from "@/components/weight-chart";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
-import { getEstimate, getTests, getWeights, type CycleTest } from "@/lib/db";
+import { getEstimate, getIntake, getTests, getWeights, type CycleTest } from "@/lib/db";
 import { estimateAt, estimatePoints } from "@/lib/input";
 import { START, addDays, formatShort, inRange, mondayOf, planFor, todayWib } from "@/lib/plan";
 
@@ -24,7 +24,9 @@ export default async function BodyPage() {
   const open = inRange(today);
   const week = mondayOf(today);
   const cycle = planFor(today)?.cycle ?? null;
-  const [weights, tests, estimate] = await Promise.all([getWeights(), getTests(), getEstimate()]);
+  const [weights, tests, estimate, intake] = await Promise.all([
+    getWeights(), getTests(), getEstimate(), getIntake(),
+  ]);
   const thisWeek = weights.find((row) => row.week === week);
   const thisTest = tests.find((row) => row.cycle === cycle);
   const rows = weights.map((row, i) => ({
@@ -100,15 +102,6 @@ export default async function BodyPage() {
               </details>
             </>
           )}
-          <details>
-            <summary>{estimate ? "Ganti garis perkiraan" : "Tambahkan garis perkiraan dari plan"}</summary>
-            <SaveForm action={saveEstimate} button="Simpan perkiraan">
-              <label className="field">
-                Tempel bagian &quot;Perkiraan berat per siklus&quot; dari panduan-intake.txt
-                <textarea name="text" rows={5} required placeholder={"Siklus  1 : … kg\n…\nAkhir     : … kg"} />
-              </label>
-            </SaveForm>
-          </details>
         </section>
 
         <section className="section">
@@ -145,6 +138,22 @@ export default async function BodyPage() {
               </table>
             </div>
           )}
+        </section>
+
+        <section className="section" id="data-plan">
+          <h2>Data plan</h2>
+          <p className="muted">
+            Target intake {intake ? "sudah" : "belum"} masuk, perkiraan berat {estimate ? "sudah" : "belum"} masuk.
+          </p>
+          <details open={!intake || !estimate}>
+            <summary>{intake && estimate ? "Ganti data plan" : "Masukkan data plan"}</summary>
+            <SaveForm action={savePlanData} button="Simpan data plan">
+              <label className="field">
+                Tempel seluruh isi data-untuk-web.txt dari folder panduan
+                <textarea name="text" rows={5} required />
+              </label>
+            </SaveForm>
+          </details>
         </section>
       </main>
       <Nav current="/badan" />

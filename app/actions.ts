@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { appPassword, endSession, passwordMatches, requireLogin, startSession } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
-import { NOTE_MAX, parseCount, parseEstimate, parseWeight } from "@/lib/input";
+import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
 import { inRange, mondayOf, planFor, todayWib, type ItemId } from "@/lib/plan";
 
 export type Result = { ok: boolean; message: string };
@@ -79,10 +79,15 @@ export async function saveTest(cycle: number, _: Result | null, form: FormData):
   return saved("Hasil tes tersimpan.");
 }
 
-export async function saveEstimate(_: Result | null, form: FormData): Promise<Result> {
+/** Target intake dan perkiraan berat ditempel sekaligus. Salah satu saja juga boleh. */
+export async function savePlanData(_: Result | null, form: FormData): Promise<Result> {
   await requireLogin();
-  const estimate = parseEstimate(String(form.get("text") ?? ""));
-  if (!estimate) return fail("Belum terbaca. Tempel lengkap dari \"Siklus 1\" sampai \"Akhir\".");
-  await db.setEstimate(estimate);
-  return saved("Garis perkiraan tersimpan.");
+  const text = String(form.get("text") ?? "");
+  const intake = parseIntake(text);
+  const estimate = parseEstimate(text);
+  if (!intake && !estimate) return fail("Belum terbaca. Salin seluruh isi data-untuk-web.txt, lalu tempel lagi.");
+  if (intake) await db.setIntake(intake);
+  if (estimate) await db.setEstimate(estimate);
+  const names = [intake && "Target intake", estimate && "Perkiraan berat"].filter(Boolean);
+  return saved(`${names.join(" dan ")} tersimpan.`);
 }

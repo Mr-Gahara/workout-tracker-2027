@@ -2,7 +2,7 @@ import "server-only";
 import { Pool, type QueryResultRow } from "pg";
 import type { ItemId } from "./plan.ts";
 import type { Checks } from "./stats.ts";
-import type { Estimate } from "./input.ts";
+import type { Estimate, Intake } from "./input.ts";
 
 // Dikunci supaya dua permintaan pertama tidak membuat tabel bersamaan.
 const SCHEMA = `
@@ -106,17 +106,22 @@ export async function setTest(test: CycleTest) {
   );
 }
 
-export async function getEstimate(): Promise<Estimate | null> {
-  const rows = await query<{ value: Estimate }>("SELECT value FROM settings WHERE key = 'estimate'");
+async function getSetting<T>(key: string): Promise<T | null> {
+  const rows = await query<{ value: T }>("SELECT value FROM settings WHERE key = $1", [key]);
   return rows[0]?.value ?? null;
 }
 
-export async function setEstimate(estimate: Estimate) {
+async function setSetting(key: string, value: unknown) {
   await query(
-    "INSERT INTO settings (key, value) VALUES ('estimate', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
-    [JSON.stringify(estimate)],
+    "INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    [key, JSON.stringify(value)],
   );
 }
+
+export const getEstimate = () => getSetting<Estimate>("estimate");
+export const setEstimate = (estimate: Estimate) => setSetting("estimate", estimate);
+export const getIntake = () => getSetting<Intake>("intake");
+export const setIntake = (intake: Intake) => setSetting("intake", intake);
 
 export async function countLoginFailures(): Promise<number> {
   const rows = await query<{ count: number }>(

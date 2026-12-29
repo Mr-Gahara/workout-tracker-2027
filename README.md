@@ -6,6 +6,7 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 
 - **Hari ini**: centang otot target, calisthenics, kardio, dan intake sesuai jadwal hari itu, plus catatan singkat.
 - **Kunci otomatis**: mulai 1 Januari 2027, dan hanya hari ini yang bisa diisi. Lewat pukul 00.00 WIB, hari itu terkunci. Yang belum dicentang dihitung bolong.
+- **Target intake**: kalori, protein, karbo, lemak, serat, dan air untuk hari itu.
 - **Progres**: kalender setahun, streak, persentase, dan hasil per siklus.
 - **Badan**: berat mingguan dengan grafik, panduan menimbang, dan tes awal siklus.
 - **Lainnya**: login dengan password, mode gelap, bisa dipasang di HP, dan unduh data CSV.
@@ -33,6 +34,8 @@ Siklus 1 mulai 4 Januari 2027. Tanggal 1-3 Januari dan semua rest day hanya menc
 5. Buka tab **Deployments**, lalu **Redeploy** supaya `DATABASE_URL` terbaca.
 
 Tabel database dibuat sendiri saat web pertama kali dibuka.
+
+Target intake dan perkiraan berat tidak ada di repo ini. Masukkan sekali lewat halaman **Badan**, bagian **Data plan**. Datanya hanya tersimpan di database.
 
 Untuk memasang di HP, buka webnya lalu pilih "Tambahkan ke layar utama" di menu browser.
 

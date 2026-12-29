@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { estimateAt, parseCount, parseEstimate, parseWeight } from "../lib/input.ts";
+import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
 import { CYCLES, END, START, dateRange, dayName, lockTime, mondayOf, planFor, todayWib } from "../lib/plan.ts";
 import { cycleTallies, dayStatus, itemTallies, percent, streaks, type Checks } from "../lib/stats.ts";
 
@@ -71,6 +71,23 @@ test("membaca angka yang diketik", () => {
   assert.equal(parseCount(""), null);
   assert.equal(parseCount("12"), 12);
   assert.equal(parseCount("1.5"), undefined);
+});
+
+test("target intake mengikuti jenis hari", () => {
+  const lines = CYCLES.flatMap(({ number: n }) => [
+    `Siklus ${n} kardio : ${3000 + n} / 1 / 2 / 3 / 4 / 2,5`,
+    `Siklus ${n} latihan : ${2000 + n} / 1 / 2 / 3 / 4 / 2,5`,
+    `Siklus ${n} rest : ${1000 + n} / 1 / 2 / 3 / 4 / 2`,
+  ]);
+  const intake = parseIntake(lines.join("\r\n"))!;
+  const kalori = (date: string) => targetFor(intake, planFor(date)!)[0];
+  assert.equal(kalori("2027-01-01"), 1001);
+  assert.equal(kalori("2027-01-04"), 3001);
+  assert.equal(kalori("2027-01-05"), 2001);
+  assert.equal(kalori("2027-01-07"), 1001);
+  assert.equal(kalori("2028-01-01"), 3013);
+  assert.equal(targetFor(intake, planFor("2027-01-04")!)[5], 2.5);
+  assert.equal(parseIntake(lines.slice(1).join("\n")), null);
 });
 
 test("membaca perkiraan berat yang ditempel", () => {
