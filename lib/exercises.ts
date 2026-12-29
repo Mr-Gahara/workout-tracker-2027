@@ -56,7 +56,7 @@ export const SESSIONS: Session[][] = [
       cardio: { name: "Kardio di Tempat", minutes: [8, 9, 9, 10, 11, 12] },
       exercises: [
         { name: "Row Tas Ransel", unit: "kali", reps: [8, 9, 11, 12, 13, 14] },
-        { name: "Row Meja Lutut Tekuk", unit: "kali", reps: [4, 5, 5, 6, 7, 8] },
+        { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [8, 9, 9, 10, 11, 12] },
         { name: "Superman", unit: "kali", reps: [8, 9, 11, 12, 13, 14] },
         { name: "Pike Push-up di Kursi", unit: "kali", reps: [4, 5, 5, 6, 7, 8] },
         { name: "Press Tas Ransel", unit: "kali", reps: [8, 9, 9, 10, 11, 12] },
@@ -68,7 +68,7 @@ export const SESSIONS: Session[][] = [
       cardio: { name: "Kardio di Tempat", minutes: [8, 9, 10, 11, 11, 12] },
       exercises: [
         { name: "Row Tas Ransel", unit: "kali", reps: [9, 10, 11, 12, 14, 15] },
-        { name: "Row Meja Lutut Tekuk", unit: "kali", reps: [4, 5, 6, 7, 7, 8] },
+        { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [8, 9, 9, 10, 11, 12] },
         { name: "Superman", unit: "kali", reps: [9, 10, 11, 12, 14, 15] },
         { name: "Reverse Snow Angel", unit: "kali", reps: [7, 8, 9, 10, 11, 12] },
         { name: "Bird Dog", unit: "kali per sisi", reps: [8, 9, 10, 11, 11, 12] },
@@ -123,7 +123,7 @@ export const SESSIONS: Session[][] = [
       day: "Jumat", weeks: "minggu 1 dan 3", target: "Punggung, bahu, core",
       cardio: { name: "Kardio di Tempat", minutes: [10, 11, 12, 13, 14, 15] },
       exercises: [
-        { name: "Row Meja Lutut Tekuk", unit: "kali", reps: [6, 7, 8, 9, 10, 11] },
+        { name: "Row Tas Ransel", unit: "kali", reps: [10, 11, 12, 13, 14, 15] },
         { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [10, 11, 12, 13, 14, 15] },
         { name: "Y-T-W", unit: "kali", reps: [5, 6, 6, 7, 7, 8] },
         { name: "Pike Push-up", unit: "kali", reps: [4, 5, 5, 6, 7, 8] },
@@ -135,7 +135,7 @@ export const SESSIONS: Session[][] = [
       day: "Jumat", weeks: "minggu 2 dan 4", target: "Punggung",
       cardio: { name: "Kardio di Tempat", minutes: [10, 11, 12, 13, 14, 15] },
       exercises: [
-        { name: "Row Meja Lutut Tekuk", unit: "kali", reps: [7, 8, 9, 10, 11, 12] },
+        { name: "Row Tas Ransel", unit: "kali", reps: [10, 11, 12, 13, 14, 15] },
         { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [10, 11, 12, 13, 14, 15] },
         { name: "Y-T-W", unit: "kali", reps: [5, 6, 6, 7, 7, 8] },
         { name: "Reverse Snow Angel", unit: "kali", reps: [10, 11, 12, 13, 14, 15] },
@@ -160,7 +160,7 @@ export const SESSIONS: Session[][] = [
       day: "Senin", weeks: "semua minggu", target: "Lengan",
       cardio: { name: "Jalan-Jogging", minutes: [15, 15, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20] },
       exercises: [
-        { name: "Row Meja Genggam Bawah", unit: "kali", reps: [5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10] },
+        { name: "Row Tas Genggam Bawah", unit: "kali", reps: [10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15] },
         { name: "Push-up Diamond", unit: "kali", reps: [4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10] },
         { name: "Curl Tas Satu Lengan", unit: "kali per sisi", reps: [8, 8, 9, 9, 9, 10, 10, 11, 11, 11, 12, 12] },
         { name: "Dip Kursi", unit: "kali", reps: [8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14] },
@@ -191,7 +191,7 @@ export const SESSIONS: Session[][] = [
       day: "Jumat", weeks: "minggu 1 dan 3", target: "Punggung, bahu, core",
       cardio: { name: "Kardio di Tempat", minutes: [12, 13, 13, 14, 15, 16] },
       exercises: [
-        { name: "Row Meja Kaki Lurus", unit: "kali", reps: [5, 6, 7, 8, 9, 10] },
+        { name: "Row Tas Ransel", unit: "kali", reps: [12, 13, 14, 15, 16, 17] },
         { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [12, 13, 14, 15, 16, 17] },
         { name: "Geser Tarik Lantai", unit: "kali", reps: [5, 6, 7, 8, 9, 10] },
         { name: "Pike Push-up Kaki Naik", unit: "kali", reps: [4, 5, 5, 6, 7, 8] },
@@ -203,7 +203,7 @@ export const SESSIONS: Session[][] = [
       day: "Jumat", weeks: "minggu 2 dan 4", target: "Punggung",
       cardio: { name: "Kardio di Tempat", minutes: [12, 13, 14, 15, 15, 16] },
       exercises: [
-        { name: "Row Meja Kaki Lurus", unit: "kali", reps: [5, 6, 7, 8, 9, 10] },
+        { name: "Row Tas Ransel", unit: "kali", reps: [12, 13, 14, 15, 16, 17] },
         { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [13, 14, 15, 16, 17, 18] },
         { name: "Geser Tarik Lantai", unit: "kali", reps: [5, 6, 7, 8, 9, 10] },
         { name: "Y-T-W", unit: "kali", reps: [6, 7, 8, 9, 9, 10] },
@@ -228,7 +228,7 @@ export const SESSIONS: Session[][] = [
       day: "Senin", weeks: "semua minggu", target: "Lengan",
       cardio: { name: "Jogging Santai", minutes: [15, 15, 16, 16, 16, 17, 17, 17, 18, 18, 18, 19, 19, 19, 20, 20] },
       exercises: [
-        { name: "Row Meja Genggam Bawah", unit: "kali", reps: [8, 8, 9, 9, 10, 10, 10, 11, 11, 12, 12, 12, 13, 13, 14, 14] },
+        { name: "Row Tas Genggam Bawah", unit: "kali", reps: [10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15, 15] },
         { name: "Push-up Diamond", unit: "kali", reps: [8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15] },
         { name: "Curl Tas Satu Lengan", unit: "kali per sisi", reps: [10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15, 15] },
         { name: "Ekstensi Trisep Meja", unit: "kali", reps: [5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10] },
@@ -259,9 +259,9 @@ export const SESSIONS: Session[][] = [
       day: "Jumat", weeks: "minggu 1 dan 3", target: "Punggung, bahu, core",
       cardio: { name: "Kardio di Tempat", minutes: [15, 15, 16, 16, 17, 17, 17, 18] },
       exercises: [
-        { name: "Row Meja Kaki di Kursi", unit: "kali", reps: [5, 6, 6, 7, 8, 8, 9, 10] },
+        { name: "Row Tas Ransel", unit: "kali", reps: [12, 13, 14, 15, 15, 16, 17, 18] },
         { name: "Geser Tarik Lantai", unit: "kali", reps: [8, 9, 9, 10, 10, 11, 11, 12] },
-        { name: "Row Meja Kaki Lurus", unit: "kali", reps: [8, 9, 9, 10, 10, 11, 11, 12] },
+        { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [12, 13, 14, 15, 15, 16, 17, 18] },
         { name: "Tahan Handstand Dinding", unit: "detik", reps: [10, 15, 15, 20, 20, 25, 25, 30] },
         { name: "Pike Push-up Kaki Naik", unit: "kali", reps: [6, 7, 8, 8, 9, 10, 11, 12] },
         { name: "Hollow Hold", unit: "detik", reps: [25, 30, 30, 35, 35, 40, 40, 45] },
@@ -271,9 +271,9 @@ export const SESSIONS: Session[][] = [
       day: "Jumat", weeks: "minggu 2 dan 4", target: "Punggung",
       cardio: { name: "Kardio di Tempat", minutes: [15, 16, 16, 16, 17, 17, 18, 18] },
       exercises: [
-        { name: "Row Meja Kaki di Kursi", unit: "kali", reps: [5, 6, 7, 7, 8, 9, 9, 10] },
+        { name: "Row Tas Ransel", unit: "kali", reps: [12, 13, 14, 15, 15, 16, 17, 18] },
         { name: "Geser Tarik Lantai", unit: "kali", reps: [8, 9, 9, 10, 10, 11, 11, 12] },
-        { name: "Row Meja Kaki Lurus", unit: "kali", reps: [8, 9, 9, 10, 10, 11, 11, 12] },
+        { name: "Row Tas Satu Lengan", unit: "kali per sisi", reps: [12, 13, 14, 15, 15, 16, 17, 18] },
         { name: "Y-T-W", unit: "kali", reps: [8, 9, 9, 10, 10, 11, 11, 12] },
         { name: "Tahan Superman", unit: "detik", reps: [35, 40, 40, 40, 45, 45, 50, 50] },
       ],
@@ -344,7 +344,7 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
   },
   "Ekstensi Trisep Meja": {
     muscle: "lengan",
-    how: "Seperti Ekstensi Trisep Dinding, tapi tangan di tepi meja kokoh yang menempel ke dinding. Badan lurus, kepala turun ke arah tangan, lalu dorong.",
+    how: "Seperti Ekstensi Trisep Dinding, tapi tangan di tepi meja kokoh yang menempel ke dinding. Badan lurus, kepala turun ke arah tangan, lalu dorong. Tidak ada meja: kerjakan Ekstensi Trisep Dinding dengan kaki lebih mundur.",
     easier: "Ekstensi Trisep Dinding",
     harder: "mundurkan kaki",
   },
@@ -360,11 +360,11 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
     easier: "remas lebih ringan",
     harder: "handuk lebih tebal",
   },
-  "Row Meja Genggam Bawah": {
+  "Row Tas Genggam Bawah": {
     muscle: "lengan",
-    how: "Seperti Row Meja Lutut Tekuk, tapi telapak tangan menghadap ke wajah supaya bisep lebih bekerja.",
-    easier: "kaki lebih tertekuk",
-    harder: "luruskan kaki",
+    how: "Seperti Row Tas Ransel, tapi telapak tangan menghadap ke depan supaya bisep lebih bekerja. Tarik tas ke perut, siku dekat badan, lalu turun pelan.",
+    easier: "kurangi isi tas",
+    harder: "tambah isi tas",
   },
   "Push-up Dinding": {
     muscle: "dada",
@@ -374,7 +374,7 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
   },
   "Push-up Miring": {
     muscle: "dada",
-    how: "Tangan di tepi meja atau kursi kokoh yang menempel ke dinding. Badan lurus, turunkan dada ke tepi, lalu dorong.",
+    how: "Tangan di dudukan kursi kokoh yang menempel ke dinding. Badan lurus, turunkan dada ke tepi, lalu dorong.",
     easier: "pakai tempat lebih tinggi",
     harder: "pakai tempat lebih rendah",
   },
@@ -527,24 +527,6 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
     how: "Satu tangan bertumpu di kursi, tangan lain menarik tas ke pinggang.",
     easier: "kurangi isi tas",
     harder: "tambah isi tas",
-  },
-  "Row Meja Lutut Tekuk": {
-    muscle: "punggung",
-    how: "Baring di bawah meja kokoh dan pegang tepinya. Lutut ditekuk. Tarik dada ke tepi meja, turun pelan. Cek dulu keamanan mejanya.",
-    easier: "Row Tas Ransel",
-    harder: "Row Meja Kaki Lurus",
-  },
-  "Row Meja Kaki Lurus": {
-    muscle: "punggung",
-    how: "Sama, tapi kaki lurus dan hanya tumit yang menyentuh lantai.",
-    easier: "Row Meja Lutut Tekuk",
-    harder: "Row Meja Kaki di Kursi",
-  },
-  "Row Meja Kaki di Kursi": {
-    muscle: "punggung",
-    how: "Sama, tapi tumit diletakkan di kursi.",
-    easier: "Row Meja Kaki Lurus",
-    harder: "tahan 2 detik di atas",
   },
   "Superman": {
     muscle: "punggung",

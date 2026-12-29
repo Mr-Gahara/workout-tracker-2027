@@ -126,10 +126,8 @@ export default async function PhasePage(props: Props) {
       </section>
 
       <section className="section">
-        <h2>Cek keamanan meja, kursi, dan tas</h2>
+        <h2>Cek keamanan kursi dan tas</h2>
         <ul className="steps">
-          <li>Pakai meja kayu yang berat dan kokoh, bukan meja kaca, lipat, atau plastik.</li>
-          <li>Sebelum Row Meja, tarik tepinya pelan. Kalau terangkat atau goyang, ganti dengan Row Tas Ransel.</li>
           <li>Kursi harus menempel ke dinding dan tidak beroda.</li>
           <li>Isi tas ransel mulai dari 3–5 kg. Tambah 0,5–1 kg kalau semua set terasa ringan.</li>
           <li>Berhenti kalau ada nyeri tajam di sendi, nyeri dada, pusing, atau sesak tidak wajar.</li>

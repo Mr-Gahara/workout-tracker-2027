@@ -35,8 +35,6 @@ const kneeLow = (extra: Extra = {}) => kneePlank([36, 97], 14, [77, 99], extra);
 const squatLow = (extra: Extra = {}) => pose([40, 80], 37, [93, 53], [58, 100], extra);
 const lunge = (hipY: number, extra: Extra = {}) =>
   pose([56, hipY], 0, [64, hipY + 1], [72, 100], { farFoot: hipY > 74 ? [[44, 93], [26, 96]] : [30, 97], farToe: 70, ...extra });
-const TABLE: [number, number, number] = [40, 116, 58];
-const rowLow = (foot: P, extra: Extra = {}) => pose([71, 94], -88, [41, 60], foot, { table: TABLE, nod: 12, elbow: 1, ...extra });
 /** Dilihat dari atas, tengkurap. */
 const above = (hands: [Limb, Limb], extra: Extra = {}) =>
   pose([60, 70], 0, hands[0], [56, 108], { farHand: hands[1], farFoot: [64, 108], toe: 90, top: true, ...extra });
@@ -101,19 +99,15 @@ export const EXERCISE_FIGURES: Record<string, ExerciseFigure> = {
   "Remas Handuk": figure(["genggaman"], [
     pose([60, 62], 0, [[44, 44], [50, 57]], [52, 100], { farHand: [[76, 44], [70, 57]], farFoot: [68, 100], toe: 90, front: true, towel: [[42, 57], [78, 57]], work: ["genggaman"], arrows: [[[36, 66], [44, 74], [54, 68]], [[84, 66], [76, 74], [66, 68]]] }),
   ], ["Remas handuk sekuat mungkin dengan dua tangan, lalu tahan"]),
-  "Row Meja Genggam Bawah": figure(["bisep", "punggung"], [
-    rowLow([94, 100], { work: ["bisep", "punggung"] }),
-    pose([69, 84], -70, [41, 60], [94, 100], { table: TABLE, elbow: -1, work: ["bisep", "punggung"], arrows: [go([18, 92], [18, 76])] }),
-  ], ["Baring di bawah meja, telapak tangan menghadap wajah", "Tarik dada ke tepi meja, lalu turun pelan"]),
 
   "Push-up Dinding": figure(["dada", "trisep"], [
     plank([26, 100], 65, [90, 38], { toe: 0, wall: 92, work: ["dada"] }),
     plank([26, 100], 51, [90, 38], { toe: 0, wall: 92, work: ["dada"], arrows: [go([54, 22], [64, 28])] }),
   ], ["Tangan di dinding setinggi dada, badan lurus", "Tekuk siku sampai dada dekat dinding, lalu dorong"]),
   "Push-up Miring": figure(["dada", "trisep"], [
-    plank([18, 100], 47, [82, 77], { toe: 20, table: [78, 112, 80], work: ["dada"] }),
-    plank([18, 100], 30, [82, 77], { toe: 20, table: [78, 112, 80], work: ["dada"], arrows: [go([84, 32], [92, 46])] }),
-  ], ["Tangan di tepi meja atau kursi kokoh, badan lurus", "Turunkan dada ke tepi, lalu dorong"]),
+    plank([18, 100], 47, [82, 77], { toe: 20, chair: [78, 108, 80], work: ["dada"] }),
+    plank([18, 100], 30, [82, 77], { toe: 20, chair: [78, 108, 80], work: ["dada"], arrows: [go([84, 32], [92, 46])] }),
+  ], ["Tangan di dudukan kursi kokoh, badan lurus", "Turunkan dada ke tepi, lalu dorong"]),
   "Push-up Lutut": figure(["dada", "trisep"], [
     kneeTop({ work: ["dada"] }),
     kneeLow({ work: ["dada"], arrows: [go([98, 48], [98, 64])] }),
@@ -212,22 +206,14 @@ export const EXERCISE_FIGURES: Record<string, ExerciseFigure> = {
     pose([42, 64], 62, [74, 81], [50, 100], { bag: [75, 89], work: ["punggung"] }),
     pose([42, 64], 62, [62, 66], [50, 100], { bag: [63, 74], work: ["punggung"], arrows: [go([92, 86], [92, 70])] }),
   ], ["Badan condong, punggung lurus, tas menggantung", "Tarik tas ke perut, rapatkan tulang belikat, turun pelan"]),
+  "Row Tas Genggam Bawah": figure(["bisep", "punggung"], [
+    pose([42, 64], 62, [74, 81], [50, 100], { bag: [75, 89], work: ["bisep", "punggung"] }),
+    pose([42, 64], 62, [62, 66], [50, 100], { bag: [63, 74], work: ["bisep", "punggung"], arrows: [go([92, 86], [92, 70])] }),
+  ], ["Badan condong, telapak tangan menghadap ke depan", "Tarik tas ke perut dengan siku dekat badan, turun pelan"]),
   "Row Tas Satu Lengan": figure(["punggung", "bisep"], [
     pose([40, 65], 66, [68, 84], [46, 100], { farHand: [90, 77], chair: [82, 110, 81], bag: [68, 91], work: ["punggung"] }),
     pose([40, 65], 66, [54, 65], [46, 100], { farHand: [90, 77], chair: [82, 110, 81], bag: [55, 73], work: ["punggung"], arrows: [go([30, 92], [30, 76])] }),
   ], ["Satu tangan bertumpu di kursi", "Tarik tas ke pinggang, lalu turun pelan. Ganti sisi"]),
-  "Row Meja Lutut Tekuk": figure(["punggung", "bisep"], [
-    rowLow([94, 100], { work: ["punggung"] }),
-    pose([69, 84], -70, [41, 60], [94, 100], { table: TABLE, elbow: -1, work: ["punggung"], arrows: [go([18, 92], [18, 76])] }),
-  ], ["Baring di bawah meja, pegang tepinya, lutut ditekuk", "Tarik dada ke tepi meja, lalu turun pelan"]),
-  "Row Meja Kaki Lurus": figure(["punggung", "bisep"], [
-    rowLow([109, 98], { toe: -70, work: ["punggung"] }),
-    pose([72, 86], -70, [41, 60], [109, 98], { table: TABLE, toe: -70, elbow: -1, work: ["punggung"], arrows: [go([20, 92], [20, 76])] }),
-  ], ["Kaki lurus, hanya tumit yang menyentuh lantai", "Tarik dada ke tepi meja, badan tetap lurus"]),
-  "Row Meja Kaki di Kursi": figure(["punggung", "bisep"], [
-    pose([68, 87], -100, [41, 60], [104, 78], { table: [40, 92, 58], chair: [96, 118, 82], toe: -70, elbow: 1, work: ["punggung"], nod: 20 }),
-    pose([68, 76], -84, [41, 60], [104, 78], { table: [40, 92, 58], chair: [96, 118, 82], toe: -70, elbow: -1, work: ["punggung"], arrows: [go([12, 94], [12, 78])] }),
-  ], ["Tumit di kursi, badan lurus", "Tarik dada ke tepi meja, lalu turun pelan"]),
   Superman: figure(["punggung", "pantat"], [
     pose([48, 97], 90, [114, 98], [10, 98], { ...PRONE, nod: -20, work: ["punggung", "pantat"] }),
     pose([48, 98], 76, [111, 78], [12, 86], { ...PRONE, toe: 200, work: ["punggung", "pantat"], arrows: [go([98, 68], [98, 54]), go([14, 74], [14, 60])] }),
