@@ -6,7 +6,6 @@ import { toggleItem } from "@/app/actions";
 import { ITEM_LABEL, type ItemId } from "@/lib/plan";
 
 const HINT: Partial<Record<ItemId, string>> = {
-  calisthenics: "Latihan hari ini selesai",
   kardio: "Sesudah latihan otot",
   intake: "Target makan hari ini tercapai",
 };
@@ -58,7 +57,7 @@ export function Checklist({ date, items, checked }: Props) {
               </span>
               <span>
                 <strong>{ITEM_LABEL[item]}</strong>
-                <span className="small muted">{HINT[item] ?? "Otot target, sudah kena?"}</span>
+                <span className="small muted">{HINT[item] ?? "Semua gerakan otot ini selesai"}</span>
               </span>
             </button>
           </li>

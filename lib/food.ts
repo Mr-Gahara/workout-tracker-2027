@@ -7,9 +7,6 @@ export const FOODS = {
   ayam: { name: "Ayam tanpa kulit", portion: "1 potong sedang", grams: 40, kcal: 50, protein: 7, carbs: 0, fat: 2 },
   telur: { name: "Telur ayam", portion: "1 butir", grams: 55, kcal: 75, protein: 7, carbs: 0, fat: 5 },
   tempe: { name: "Tempe", portion: "2 potong sedang", grams: 50, kcal: 80, protein: 6, carbs: 8, fat: 3 },
-  sayur: { name: "Sayur matang", portion: "1 gelas", grams: 100, kcal: 25, protein: 1, carbs: 5, fat: 0 },
-  pisang: { name: "Pisang ambon", portion: "1 buah", grams: 50, kcal: 50, protein: 0, carbs: 10, fat: 0 },
-  minyak: { name: "Minyak untuk masak", portion: "1 sendok teh", grams: 5, kcal: 50, protein: 0, carbs: 0, fat: 5 },
 } satisfies Record<string, Food>;
 export type FoodId = keyof typeof FOODS;
 
@@ -59,34 +56,4 @@ export function equivalents([kcal, protein, carbs, fat, fiber, water]: Target) {
       note: "Minum dibagi sepanjang hari.",
     },
   ];
-}
-
-/** Gabungan makanan sehari yang mendekati target. */
-export function sampleDay([kcal, protein, carbs, fat]: Target) {
-  const portions: Record<FoodId, number> = { nasi: 0, ayam: 0, telur: 2, tempe: 2, sayur: 3, pisang: 3, minyak: 0 };
-  const total = (key: "kcal" | "protein" | "carbs" | "fat") =>
-    (Object.keys(portions) as FoodId[]).reduce((sum, id) => sum + portions[id] * FOODS[id][key], 0);
-
-  portions.nasi = Math.max(0, half((carbs - total("carbs")) / FOODS.nasi.carbs));
-  portions.ayam = Math.max(0, Math.round((protein - total("protein")) / FOODS.ayam.protein));
-  portions.minyak = Math.max(0, Math.round((fat - total("fat")) / FOODS.minyak.fat));
-  // Kelebihan kalori dipotong dari minyak, supaya proteinnya tetap cukup.
-  while (total("kcal") > kcal + 100 && portions.minyak > 0) portions.minyak -= 1;
-
-  const count = (id: FoodId, unit: string, each = 1) => `${number(portions[id] * each)} ${unit}`;
-  return {
-    items: [
-      { id: "nasi", amount: `${portions.nasi * 100} g (${number(half(portions.nasi / 2))} piring)` },
-      { id: "ayam", amount: count("ayam", "potong sedang") },
-      { id: "telur", amount: count("telur", "butir") },
-      { id: "tempe", amount: count("tempe", "potong sedang", 2) },
-      { id: "sayur", amount: count("sayur", "gelas") },
-      { id: "pisang", amount: count("pisang", "buah") },
-      { id: "minyak", amount: count("minyak", "sendok teh") },
-    ].map(({ id, amount }) => ({ name: FOODS[id as FoodId].name, amount })),
-    kcal: total("kcal"),
-    protein: total("protein"),
-    carbs: total("carbs"),
-    fat: total("fat"),
-  };
 }

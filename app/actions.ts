@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { appPassword, endSession, passwordMatches, requireLogin, startSession } from "@/lib/auth";
+import { appPassword, passwordMatches, requireLogin, startSession } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
 import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
@@ -30,11 +30,6 @@ export async function login(_: Result | null, form: FormData): Promise<Result> {
   }
   await startSession();
   redirect("/");
-}
-
-export async function logout() {
-  await endSession();
-  redirect("/login");
 }
 
 /** Hanya hari ini (WIB) yang bisa diisi. Tanggal dari browser cuma dicocokkan. */

@@ -7,7 +7,7 @@ export const CYCLE_COUNT = 13;
 
 export const MUSCLES = ["lengan", "dada", "kaki", "punggung", "bahu", "core"] as const;
 export type Muscle = (typeof MUSCLES)[number];
-export type ItemId = Muscle | "calisthenics" | "kardio" | "intake";
+export type ItemId = Muscle | "kardio" | "intake";
 
 export const ITEM_LABEL: Record<ItemId, string> = {
   lengan: "Lengan",
@@ -16,7 +16,6 @@ export const ITEM_LABEL: Record<ItemId, string> = {
   punggung: "Punggung",
   bahu: "Bahu",
   core: "Core",
-  calisthenics: "Calisthenics",
   kardio: "Kardio",
   intake: "Intake",
 };
@@ -115,7 +114,7 @@ export function planFor(date: string): DayPlan | null {
   const week = Math.floor((offset % 28) / 7) + 1;
   const workout = (week % 2 === 1 ? FOUR_DAY_WEEK : FIVE_DAY_WEEK)[weekday(date)];
   const items: ItemId[] = workout
-    ? [...workout.muscles, "calisthenics", ...(workout.cardio ? (["kardio"] as const) : []), "intake"]
+    ? [...workout.muscles, ...(workout.cardio ? (["kardio"] as const) : []), "intake"]
     : ["intake"];
   return { date, cycle, week, rest: !workout, items };
 }

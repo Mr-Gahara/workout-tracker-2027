@@ -50,7 +50,3 @@ export async function startSession() {
     maxAge: MAX_AGE,
   });
 }
-
-export async function endSession() {
-  (await cookies()).delete(COOKIE);
-}

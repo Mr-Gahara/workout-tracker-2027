@@ -53,7 +53,7 @@ export function tally(checks: Checks, from: string, to: string, today: string, m
 }
 
 export function itemTallies(checks: Checks, today: string) {
-  const items: ItemId[] = ["calisthenics", "kardio", "intake", ...MUSCLES];
+  const items: ItemId[] = [...MUSCLES, "kardio", "intake"];
   return items.map((item) => ({ item, ...tally(checks, START, END, today, (other) => other === item) }));
 }
 
@@ -82,7 +82,6 @@ function period(checks: Checks, today: string, label: string, title: string, fro
     overall: tally(checks, from, to, today),
     parts: [
       part("Otot target", isMuscle),
-      part("Calisthenics", (item) => item === "calisthenics"),
       part("Kardio", (item) => item === "kardio"),
       part("Intake", (item) => item === "intake"),
     ],

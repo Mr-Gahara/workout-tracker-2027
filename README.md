@@ -4,14 +4,15 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 
 ## Fitur
 
-- **Hari ini**: centang otot target, calisthenics, kardio, dan intake sesuai jadwal hari itu, plus catatan singkat.
+- **Hari ini**: centang otot target, kardio, dan intake sesuai jadwal hari itu, plus catatan singkat.
 - **Kunci otomatis**: mulai 1 Januari 2027, dan hanya hari ini yang bisa diisi. Lewat pukul 00.00 WIB, hari itu terkunci. Yang belum dicentang dihitung bolong.
-- **Target intake**: kalori, protein, karbo, lemak, serat, dan air untuk hari itu, lengkap dengan setaranya dalam nasi, ayam, telur, tempe, dan contoh menu sehari.
-- **Pemanasan dan pendinginan**: panduan bergambar sesuai otot target hari itu.
-- **Rencana**: jadwal minggu ini dan progres empat fase, dari Fondasi sampai Naik level. Setiap fase bisa dibuka untuk melihat gerakan, set, dan jadwalnya.
+- **Target intake**: kalori, protein, karbo, lemak, serat, dan air untuk hari itu, lengkap dengan menu lima kali makan yang lauknya bisa ditukar.
+- **Panduan bergambar**: pemanasan, semua gerakan beserta set dan jumlahnya, dan pendinginan.
+- **Mulai workout**: mode terpandu dengan timer set dan istirahat. Set berikutnya baru jalan setelah tombol mulai ditekan.
+- **Rencana**: jadwal minggu ini dan progres empat fase, dari Fondasi sampai Naik level. Setiap fase bisa dibuka untuk melihat jadwal, set, dan gambar gerakannya.
 - **Progres**: grafik mingguan dan bulanan, kalender setahun, streak, dan persentase.
 - **Timbang tiap Minggu**: di hari Minggu, web meminta berat badan dulu lewat popup sebelum bisa dipakai. Minggu yang terlewat tidak bisa diisi belakangan.
-- **Badan**: grafik berat, panduan menimbang, dan tes awal siklus.
+- **Badan**: grafik berat, panduan menimbang, dan tes awal siklus setiap 4 minggu.
 - **Lainnya**: login dengan password, mode gelap, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
 
 ## Jadwal

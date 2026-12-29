@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { logout } from "@/app/actions";
 import { Bar } from "@/components/bar";
 import { Calendar } from "@/components/calendar";
 import { Periods } from "@/components/periods";
@@ -61,7 +60,6 @@ export default async function ProgressPage() {
 
         <section className="actions">
           <a className="button plain" href="/unduh" download>Unduh semua data (CSV)</a>
-          <form action={logout}><button className="button plain">Keluar</button></form>
         </section>
     </>
   );

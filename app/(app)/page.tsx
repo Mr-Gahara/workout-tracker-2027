@@ -3,18 +3,21 @@ import { saveNote } from "@/app/actions";
 import { Checklist } from "@/components/checklist";
 import { Countdown } from "@/components/countdown";
 import { FoodGuide } from "@/components/food-guide";
+import { MealPlan } from "@/components/meal-plan";
 import { MoveList } from "@/components/move-list";
 import { SaveForm } from "@/components/save-form";
 import { TargetList } from "@/components/target-list";
+import { WorkoutList } from "@/components/workout-list";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks, getIntake, getNotes, getTests } from "@/lib/db";
 import { guideFor } from "@/lib/guide";
 import { NOTE_MAX, targetFor } from "@/lib/input";
 import {
-  CYCLES, ITEM_LABEL, START, dayName, daysBetween, formatDate, isMuscle, lockTime, planFor, todayWib,
+  CYCLES, ITEM_LABEL, START, dayName, daysBetween, formatDate, isMuscle, lockTime, planFor, todayWib, weekday,
 } from "@/lib/plan";
 import { streaks } from "@/lib/stats";
+import { workoutFor } from "@/lib/workout";
 
 export default async function TodayPage() {
   await requireLogin();
@@ -39,6 +42,7 @@ export default async function TodayPage() {
 
   const [checks, notes, tests, intake] = await Promise.all([getChecks(), getNotes(), getTests(), getIntake()]);
   const guide = guideFor(plan);
+  const workout = workoutFor(plan);
   const muscles = plan.items.filter(isMuscle).map((item) => ITEM_LABEL[item].toLowerCase()).join(", ");
   const streak = streaks(checks, today).current;
   const needsTest = plan.week === 1 && !tests.some((row) => row.cycle === plan.cycle);
@@ -62,7 +66,26 @@ export default async function TodayPage() {
       <div className="cols">
         <div className="col">
           <section className="section" aria-label="Centangan hari ini">
-            {guide && (
+            {workout && (
+              <div className="start">
+                <Link className="button" href="/latihan">Mulai workout {muscles}</Link>
+                <p className="small muted">
+                  Dipandu satu gerakan demi satu gerakan, lengkap dengan timer. Kalau latihan sendiri, langsung centang di bawah.
+                </p>
+              </div>
+            )}
+            <Checklist key={today} date={today} items={plan.items} checked={checks[today] ?? []} />
+            {streak > 0 && <p>Streak {streak} hari lengkap.</p>}
+            {needsTest && (
+              <p>
+                <Link href="/badan#tes">Tes awal siklus {plan.cycle} {weekday(today) === 0 ? "dijadwalkan hari ini" : "belum diisi"}</Link>
+              </p>
+            )}
+          </section>
+
+          {guide && workout && (
+            <section className="section">
+              <h2>Panduan latihan</h2>
               <MoveList
                 title={`Pemanasan ${muscles}`}
                 duration="5 menit"
@@ -71,9 +94,7 @@ export default async function TodayPage() {
               >
                 Lakukan sebelum latihan, dengan gerakan pelan dan tanpa beban.
               </MoveList>
-            )}
-            <Checklist key={today} date={today} items={plan.items} checked={checks[today] ?? []} />
-            {guide && (
+              <WorkoutList title={`Gerakan ${muscles}`} workout={workout} />
               <MoveList
                 title={`Pendinginan ${muscles}`}
                 duration="3–5 menit"
@@ -83,10 +104,8 @@ export default async function TodayPage() {
                 {plan.items.includes("kardio") && "Lakukan sesudah kardio, diawali jalan pelan 1 menit. "}
                 Tahan sampai terasa tertarik, bukan nyeri, sambil bernapas pelan.
               </MoveList>
-            )}
-            {streak > 0 && <p>Streak {streak} hari lengkap.</p>}
-            {needsTest && <p><Link href="/badan#tes">Tes awal siklus {plan.cycle} belum diisi</Link></p>}
-          </section>
+            </section>
+          )}
 
           <section className="section">
             <SaveForm key={today} action={saveNote.bind(null, today)} button="Simpan catatan">
@@ -103,6 +122,7 @@ export default async function TodayPage() {
           {target ? (
             <>
               <TargetList target={target} />
+              <MealPlan key={today} target={target} seed={daysBetween(START, today)} />
               <FoodGuide target={target} />
             </>
           ) : (

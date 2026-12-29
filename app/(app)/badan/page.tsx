@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { saveTest } from "@/app/actions";
+import { ExerciseGuide } from "@/components/exercise-guide";
 import { PlanDataForm } from "@/components/plan-data-form";
 import { SaveForm } from "@/components/save-form";
 import { WeighForm, WeighSteps } from "@/components/weigh-form";
@@ -8,7 +9,7 @@ import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getEstimate, getIntake, getTests, getWeights, type CycleTest } from "@/lib/db";
 import { estimateAt, estimatePoints } from "@/lib/input";
-import { CYCLES, PLAN_START, formatDate, formatShort, isWeighDay, nextWeighDay, planFor, todayWib } from "@/lib/plan";
+import { CYCLES, PLAN_START, daysBetween, formatDate, formatShort, isWeighDay, nextWeighDay, planFor, todayWib } from "@/lib/plan";
 
 const TESTS: { name: Exclude<keyof CycleTest, "cycle">; label: string; unit: string }[] = [
   { name: "pushup_knee", label: "Push-up lutut", unit: "kali" },
@@ -27,6 +28,8 @@ export default async function BodyPage() {
   const [weights, tests, estimate, intake] = await Promise.all([getWeights(), getTests(), getEstimate(), getIntake()]);
   const weighToday = isWeighDay(today);
   const nextWeigh = nextWeighDay(today);
+  const nextTest = CYCLES.find(({ start }) => start > today);
+  const testToday = CYCLES.some(({ start }) => start === today);
   const thisTest = tests.find((row) => row.cycle === cycle);
   const rows = weights.map((row, i) => ({
     ...row,
@@ -95,19 +98,56 @@ export default async function BodyPage() {
         <h2>Tes awal siklus</h2>
         <div className="cols">
           <div className="section">
+            <h3>Kapan diisi?</h3>
+            <p>
+              Rutin <strong>setiap 4 minggu sekali, di hari Senin pertama siklus baru</strong>. Totalnya {CYCLES.length} kali setahun.
+            </p>
+            {testToday ? (
+              <p><strong>Hari ini jadwal tes siklus {cycle}.</strong> Lakukan sesudah pemanasan, sebelum latihan.</p>
+            ) : (
+              nextTest && (
+                <p>
+                  Tes berikutnya: <strong>Senin, {formatDate(nextTest.start)}</strong> (siklus {nextTest.number},{" "}
+                  {daysBetween(today, nextTest.start)} hari lagi).
+                </p>
+              )
+            )}
+            <p className="muted">Kalau hari Senin itu tidak sempat, masih bisa menyusul sampai siklusnya selesai.</p>
+            <details>
+              <summary>Lihat jadwal {CYCLES.length} tes</summary>
+              <ol className="schedule">
+                {CYCLES.map(({ number, start, end }) => (
+                  <li key={number} aria-current={number === cycle ? "step" : undefined}>
+                    <span>Siklus {number}: Senin, {formatDate(start)}</span>
+                    <span className="small muted">
+                      {tests.some((row) => row.cycle === number) ? "Sudah diisi" : today > end ? "Terlewat" : number === cycle ? "Belum diisi" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </details>
             <h3>Untuk apa?</h3>
             <p>
-              Mengukur apakah badanmu makin kuat. Satu siklus panjangnya 4 minggu, jadi tes yang sama diulang tiap 4 minggu
-              lalu dibandingkan. Hasilnya juga membantu memilih versi gerakan yang pas.
+              Mengukur apakah badanmu makin kuat. Tes yang sama diulang tiap 4 minggu lalu dibandingkan.
+              Hasilnya juga membantu memilih versi gerakan yang pas.
             </p>
             <h3>Cara melakukannya</h3>
             <ol className="steps">
-              <li>Lakukan sekali di hari pertama siklus baru, sesudah pemanasan dan sebelum latihan.</li>
+              <li>Lakukan sesudah pemanasan dan sebelum latihan, satu kali untuk tiap gerakan.</li>
               <li>Push-up lutut, push-up, dan squat: ulangi sebanyak mungkin tanpa berhenti. Selesai begitu gerakannya mulai tidak rapi.</li>
               <li>Plank: tahan selama mungkin, selesai begitu pinggul turun. Hitung detiknya.</li>
               <li>Istirahat 2–3 menit di antara gerakan.</li>
               <li>Tulis angka terakhir yang masih rapi. Kalau belum sanggup push-up, isi 0.</li>
             </ol>
+            <details>
+              <summary>Lihat gambar keempat gerakan tes</summary>
+              {["Push-up Lutut", "Push-up", "Squat", "Plank"].map((name) => (
+                <div key={name} className="guide test-move">
+                  <h4>{name}</h4>
+                  <ExerciseGuide name={name} />
+                </div>
+              ))}
+            </details>
             <h3>Cara membaca hasilnya</h3>
             <ul className="steps">
               <li>Naik dari siklus lalu: latihanmu berhasil, lanjutkan.</li>

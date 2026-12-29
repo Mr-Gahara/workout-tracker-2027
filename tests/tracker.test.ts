@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { EXERCISE_FIGURES } from "../lib/exercise-figures.ts";
 import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
 import { FIGURES } from "../lib/figures.ts";
-import { equivalents, sampleDay } from "../lib/food.ts";
+import { equivalents } from "../lib/food.ts";
 import { guideFor } from "../lib/guide.ts";
 import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
-import { CYCLES, END, PHASES, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
+import { mealPlan } from "../lib/meals.ts";
+import { CYCLES, END, PHASES, PLAN_START, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
+import { INITIAL, advance, buildSteps, parseDose, shownSeconds, type Player } from "../lib/player.ts";
 import { dayStatus, itemTallies, monthlyPeriods, percent, streaks, tally, weeklyPeriods, type Checks } from "../lib/stats.ts";
+import { workoutFor } from "../lib/workout.ts";
 
 test("hari berganti tepat 00.00 WIB", () => {
   assert.equal(todayWib(new Date("2026-12-31T16:59:59.999Z")), "2026-12-31");
@@ -31,13 +35,13 @@ test("1-3 Januari hanya intake", () => {
 });
 
 test("minggu 4 hari dan 5 hari", () => {
-  assert.deepEqual(planFor("2027-01-04")?.items, ["lengan", "calisthenics", "kardio", "intake"]);
-  assert.deepEqual(planFor("2027-01-05")?.items, ["dada", "calisthenics", "intake"]);
+  assert.deepEqual(planFor("2027-01-04")?.items, ["lengan", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-05")?.items, ["dada", "intake"]);
   assert.deepEqual(planFor("2027-01-07")?.items, ["intake"]);
-  assert.deepEqual(planFor("2027-01-08")?.items, ["punggung", "bahu", "core", "calisthenics", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-08")?.items, ["punggung", "bahu", "core", "kardio", "intake"]);
   assert.deepEqual(planFor("2027-01-09")?.items, ["intake"]);
-  assert.deepEqual(planFor("2027-01-15")?.items, ["punggung", "calisthenics", "kardio", "intake"]);
-  assert.deepEqual(planFor("2027-01-16")?.items, ["bahu", "core", "calisthenics", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-15")?.items, ["punggung", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-16")?.items, ["bahu", "core", "kardio", "intake"]);
 });
 
 test("status, streak, dan persentase", () => {
@@ -45,7 +49,7 @@ test("status, streak, dan persentase", () => {
     "2027-01-01": ["intake"],
     "2027-01-02": ["intake"],
     "2027-01-04": ["lengan", "intake"],
-    "2027-01-05": ["dada", "calisthenics", "intake"],
+    "2027-01-05": ["dada", "intake"],
     "2027-01-06": ["kaki"],
   };
   const today = "2027-01-06";
@@ -59,7 +63,7 @@ test("status, streak, dan persentase", () => {
   const intake = itemTallies(checks, today).find((row) => row.item === "intake")!;
   assert.deepEqual([intake.done, intake.total], [4, 5]);
   const first = tally(checks, CYCLES[0].start, CYCLES[0].end, today);
-  assert.deepEqual([first.done, first.total], [6, 8]);
+  assert.deepEqual([first.done, first.total], [5, 6]);
   assert.equal(percent(tally(checks, CYCLES[1].start, CYCLES[1].end, today)), null);
 });
 
@@ -139,7 +143,7 @@ test("timbang badan setiap Minggu", () => {
 });
 
 test("ringkasan mingguan dan bulanan", () => {
-  const checks: Checks = { "2027-01-01": ["intake"], "2027-01-04": ["lengan", "calisthenics", "kardio", "intake"], "2027-01-05": ["dada"] };
+  const checks: Checks = { "2027-01-01": ["intake"], "2027-01-04": ["lengan", "kardio", "intake"], "2027-01-05": ["dada"] };
   const weeks = weeklyPeriods(checks, "2027-01-06");
   assert.deepEqual(weeks.map(({ from, to }) => [from, to]), [["2027-01-01", "2027-01-03"], ["2027-01-04", "2027-01-10"]]);
   assert.deepEqual(weeks[0].overall, { done: 1, total: 3 });
@@ -152,22 +156,101 @@ test("ringkasan mingguan dan bulanan", () => {
   assert.equal(months[12].to, END);
 });
 
-test("setara makanan dan contoh sehari", () => {
-  const target = [3000, 140, 420, 80, 30, 3];
-  const [, protein, carbs, , , water] = equivalents(target);
+test("setara makanan", () => {
+  const [, protein, carbs, , , water] = equivalents([3000, 140, 420, 80, 30, 3]);
   assert.deepEqual(protein.equals, ["20 potong ayam (800 g)", "20 butir telur", "47 potong tempe (1170 g)"]);
   assert.match(carbs.equals[0], /^1050 g nasi/);
   assert.match(water.equals[0], /^12 gelas/);
-  const day = sampleDay(target);
-  for (const [got, want, slack] of [[day.kcal, 3000, 100], [day.protein, 140, 5], [day.carbs, 420, 11], [day.fat, 80, 8]]) {
-    assert.ok(Math.abs(got - want) <= slack, `${got} jauh dari ${want}`);
+});
+
+test("menu sehari mendekati target untuk semua variasi", () => {
+  for (const target of [[3000, 140, 420, 80, 30, 3], [2000, 80, 270, 60, 25, 2]]) {
+    for (let seed = 0; seed < 90; seed++) {
+      const plan = mealPlan(target, seed);
+      assert.equal(plan.meals.length, 5);
+      const total = plan.meals.reduce((sum, meal) => sum + meal.kcal, 0);
+      assert.ok(Math.abs(total - plan.kcal) < 0.01);
+      for (const [got, want, slack] of [[plan.kcal, target[0], 100], [plan.protein, target[1], 5], [plan.carbs, target[2], 11], [plan.fat, target[3], 8]]) {
+        assert.ok(Math.abs(got - want) <= slack, `menu ${seed}: ${got} jauh dari ${want}`);
+      }
+    }
   }
 });
 
-test("detail fase lengkap", () => {
+test("latihan harian sesuai plan", () => {
+  // Minggu ringan 2 set, siklus berat 4 set untuk dua gerakan pertama.
+  assert.equal(workoutFor(planFor("2027-01-07")!), null);
+  assert.deepEqual(workoutFor(planFor("2027-01-15")!)?.exercises[0], { name: "Row Tas Ransel", unit: "kali", sets: 3, reps: 9, rest: 90 });
+  assert.deepEqual(workoutFor(planFor("2027-01-15")!)?.cardio, { name: "Kardio di Tempat", minutes: 8 });
+  assert.deepEqual(workoutFor(planFor("2027-01-04")!)?.exercises.map(({ sets }) => sets), [2, 2, 2, 2, 2]);
+  assert.deepEqual(workoutFor(planFor("2027-03-12")!)?.exercises.map(({ sets }) => sets), [4, 4, 3, 3, 3]);
+  for (const date of dateRange(PLAN_START, END)) {
+    const plan = planFor(date)!;
+    const workout = workoutFor(plan);
+    assert.equal(workout === null, plan.rest);
+    assert.equal(Boolean(workout?.cardio), plan.items.includes("kardio"));
+    for (const { reps } of workout?.exercises ?? []) assert.ok(reps > 0, date);
+  }
+});
+
+test("setiap gerakan punya cara dan gambar", () => {
   assert.equal(SESSIONS.length, PHASES.length);
+  assert.deepEqual(Object.keys(EXERCISE_FIGURES).sort(), Object.keys(HOW_TO).sort());
+  for (const { frames, captions } of Object.values(EXERCISE_FIGURES)) assert.equal(frames.length, captions.length);
   for (const session of SESSIONS.flat()) {
     for (const { name } of session.exercises) assert.ok(HOW_TO[name], name);
-    if (session.cardio) assert.ok(HOW_TO[session.cardio[0]]);
+    if (session.cardio) assert.ok(HOW_TO[session.cardio.name]);
   }
+});
+
+test("takaran waktu", () => {
+  assert.deepEqual(parseDose("20–30 detik per sisi"), { seconds: 30, sides: 2 });
+  assert.deepEqual(parseDose("1 menit"), { seconds: 60, sides: 1 });
+  assert.deepEqual(parseDose("8 kali per sisi"), { seconds: null, sides: 1 });
+});
+
+test("mode latihan", () => {
+  const plan = planFor("2027-01-15")!;
+  const steps = buildSteps(guideFor(plan)!, workoutFor(plan)!);
+  const first = steps.findIndex(({ kind }) => kind === "latihan");
+  let state: Player = advance(INITIAL, { type: "pindah", step: first, now: 0 }, steps);
+  const act = (type: "mulai" | "jeda" | "lanjut" | "selesai-set" | "tik", now: number) => (state = advance(state, { type, now }, steps));
+
+  // Set tidak jalan sebelum tombol mulai ditekan.
+  assert.equal(act("tik", 5_000).mode, "siap");
+  act("mulai", 10_000);
+  assert.equal(shownSeconds(state, 25_000), 15);
+  act("jeda", 25_000);
+  assert.equal(shownSeconds(state, 99_000), 15);
+  act("lanjut", 100_000);
+  assert.equal(shownSeconds(state, 105_000), 20);
+
+  // Selesai set memulai istirahat, lalu menunggu tombol mulai lagi.
+  act("selesai-set", 110_000);
+  assert.deepEqual([state.mode, state.set, shownSeconds(state, 110_000)], ["istirahat", 2, 90]);
+  assert.equal(advance(state, { type: "tambah-istirahat" }, steps).length, 105);
+  assert.equal(advance(state, { type: "lewati-istirahat" }, steps).mode, "siap");
+  assert.equal(act("tik", 199_000).mode, "istirahat");
+  act("tik", 200_000);
+  assert.deepEqual([state.mode, state.set, state.bells], ["siap", 2, 1]);
+
+  // Sesudah set terakhir pindah ke gerakan berikutnya.
+  for (const now of [210_000, 310_000]) {
+    act("mulai", now);
+    act("selesai-set", now + 1_000);
+    act("tik", now + 95_000);
+  }
+  assert.deepEqual([state.step, state.set, state.mode, state.done], [first + 1, 1, "siap", [first]]);
+
+  // Regangan per sisi: sisi 2 juga menunggu tombol mulai.
+  const stretch = steps.findIndex(({ sides }) => sides === 2);
+  state = advance(state, { type: "pindah", step: stretch, now: 0 }, steps);
+  act("mulai", 0);
+  act("tik", 30_000);
+  assert.deepEqual([state.step, state.side, state.mode], [stretch, 2, "siap"]);
+
+  // Langkah yang dilewati tidak dihitung selesai.
+  state = advance(state, { type: "pindah", step: steps.length, now: 60_000 }, steps);
+  assert.equal(state.mode, "selesai");
+  assert.deepEqual(state.done, [first]);
 });
