@@ -6,10 +6,12 @@ import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks, getIntake, getNotes } from "@/lib/db";
 import { ITEM_LABEL, START, todayWib } from "@/lib/plan";
+import { getT } from "@/lib/preferences";
 import { itemTallies, monthlyPeriods, overallTally, percent, streaks, weeklyPeriods } from "@/lib/stats";
 
 export default async function ProgressPage() {
   await requireLogin();
+  const t = await getT();
   const today = todayWib(now());
   const [checks, notes, intake] = await Promise.all([getChecks(), getNotes(), getIntake()]);
   const { current, best } = streaks(checks, today);
@@ -17,23 +19,23 @@ export default async function ProgressPage() {
 
   return (
     <>
-        <h1>Progres</h1>
+        <h1>{t("Progres")}</h1>
         <dl className="figures">
-          <div><dt>Streak (hari)</dt><dd>{current}</dd></div>
-          <div><dt>Terpanjang</dt><dd>{best}</dd></div>
-          <div><dt>Total selesai</dt><dd>{overall === null ? "–" : `${overall}%`}</dd></div>
+          <div><dt>{t("Streak (hari)")}</dt><dd>{current}</dd></div>
+          <div><dt>{t("Terpanjang")}</dt><dd>{best}</dd></div>
+          <div><dt>{t("Total selesai")}</dt><dd>{overall === null ? "–" : `${overall}%`}</dd></div>
         </dl>
 
         <div className="cols">
           <section className="section">
-            <h2>Mingguan dan bulanan</h2>
+            <h2>{t("Mingguan dan bulanan")}</h2>
             {today < START ? (
-              <p className="muted">Grafik muncul mulai 1 Januari 2027.</p>
+              <p className="muted">{t("Grafik muncul mulai 1 Januari 2027.")}</p>
             ) : (
               <Periods
                 key={today}
-                weekly={weeklyPeriods(checks, today)}
-                monthly={monthlyPeriods(checks, today)}
+                weekly={weeklyPeriods(checks, today, t)}
+                monthly={monthlyPeriods(checks, today, t)}
                 checks={checks}
                 today={today}
               />
@@ -41,25 +43,25 @@ export default async function ProgressPage() {
           </section>
 
           <section className="section">
-            <h2>Seberapa sering selesai</h2>
-            <p className="muted">Dihitung sejak 1 Januari.</p>
+            <h2>{t("Seberapa sering selesai")}</h2>
+            <p className="muted">{t("Dihitung sejak 1 Januari.")}</p>
             <ul className="bars">
               {itemTallies(checks, today).map(({ item, ...tally }) => (
-                <Bar key={item} label={ITEM_LABEL[item]} note={tally.total ? `${tally.done} dari ${tally.total}` : undefined} tally={tally} />
+                <Bar key={item} label={t(ITEM_LABEL[item])} note={tally.total ? t("{done} dari {total}", { done: tally.done, total: tally.total }) : undefined} tally={tally} />
               ))}
             </ul>
-            <Link className="button plain" href="/rencana">Lihat progres per fase dan siklus</Link>
+            <Link className="button plain" href="/rencana">{t("Lihat progres per fase dan siklus")}</Link>
           </section>
         </div>
 
         <section className="section">
-          <h2>Kalender</h2>
-          <p className="muted">Ketuk tanggal untuk melihat jadwal, target intake, dan hasilnya.</p>
+          <h2>{t("Kalender")}</h2>
+          <p className="muted">{t("Ketuk tanggal untuk melihat jadwal, target intake, dan hasilnya.")}</p>
           <Calendar checks={checks} notes={notes} intake={intake} today={today} />
         </section>
 
         <section className="actions">
-          <a className="button plain" href="/unduh" download>Unduh semua data (CSV)</a>
+          <a className="button plain" href="/unduh" download>{t("Unduh semua data (CSV)")}</a>
         </section>
     </>
   );

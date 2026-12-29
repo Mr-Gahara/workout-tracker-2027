@@ -1,3 +1,4 @@
+import { ID, type Translate } from "./i18n.ts";
 import type { Target } from "./input.ts";
 
 // Takaran penukar dari Pedoman Gizi Seimbang (Permenkes No. 41 Tahun 2014).
@@ -17,19 +18,19 @@ const fraction = (value: number) => {
   return `${whole || !part ? whole : ""}${part}`;
 };
 
-type Side = Nutrition & { name: string; dishes: string[]; amount: (portions: number) => string };
+type Side = Nutrition & { name: string; dishes: string[]; amount: (portions: number, t: Translate) => string };
 const lean = { kcal: 50, protein: 7, carbs: 0, fat: 2 };
 const medium = { kcal: 75, protein: 7, carbs: 0, fat: 5 };
-const third = (portions: number) => `${fraction(portions / 3)} ekor sedang`;
+const third = (portions: number, t: Translate) => t("{amount} ekor sedang", { amount: fraction(portions / 3) });
 
 const SIDES = {
-  ayam: { name: "Ayam tanpa kulit", dishes: ["Ayam panggang", "Ayam kecap", "Soto ayam", "Ayam suwir"], amount: (n) => `${n} potong sedang (${n * 40} g)`, ...lean },
-  telur: { name: "Telur", dishes: ["Telur dadar", "Telur rebus", "Telur orak-arik", "Telur balado"], amount: (n) => `${n} butir`, ...medium },
+  ayam: { name: "Ayam tanpa kulit", dishes: ["Ayam panggang", "Ayam kecap", "Soto ayam", "Ayam suwir"], amount: (n, t) => t("{n} potong sedang ({g} g)", { n, g: n * 40 }), ...lean },
+  telur: { name: "Telur", dishes: ["Telur dadar", "Telur rebus", "Telur orak-arik", "Telur balado"], amount: (n, t) => t("{n} butir", { n }), ...medium },
   kembung: { name: "Ikan kembung", dishes: ["Kembung bakar", "Pepes kembung"], amount: third, ...lean },
   lele: { name: "Ikan lele", dishes: ["Lele goreng", "Mangut lele"], amount: third, ...lean },
-  sapi: { name: "Daging sapi", dishes: ["Semur daging", "Tumis daging"], amount: (n) => `${n} potong sedang (${n * 35} g)`, ...medium },
-  udang: { name: "Udang", dishes: ["Tumis udang"], amount: (n) => `${n * 5} ekor sedang`, ...lean },
-  teri: { name: "Teri kering", dishes: ["Teri balado"], amount: (n) => `${n} sendok makan`, ...lean },
+  sapi: { name: "Daging sapi", dishes: ["Semur daging", "Tumis daging"], amount: (n, t) => t("{n} potong sedang ({g} g)", { n, g: n * 35 }), ...medium },
+  udang: { name: "Udang", dishes: ["Tumis udang"], amount: (n, t) => t("{amount} ekor sedang", { amount: n * 5 }), ...lean },
+  teri: { name: "Teri kering", dishes: ["Teri balado"], amount: (n, t) => t("{n} sendok makan", { n }), ...lean },
 } satisfies Record<string, Side>;
 type SideId = keyof typeof SIDES;
 
@@ -52,7 +53,7 @@ function share(slots: Slot[], key: "rice" | "side" | "oil", total: number, step:
 const pick = <T>(list: T[], index: number) => list[((index % list.length) + list.length) % list.length];
 
 /** Menu lima kali makan yang mendekati target. Seed yang berbeda memberi lauk dan sayur yang berbeda. */
-export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number): MealPlan {
+export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number, t: Translate = ID): MealPlan {
   const slot = (name: string, time: string, tempe: number, vegetable: number, fruit: number): Slot => ({
     name, time, tempe, vegetable, fruit, rice: 0, side: 0, oil: 0,
   });
@@ -89,31 +90,31 @@ export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number): Mea
     const items: MealItem[] = [];
     if (snack && item.rice > 0) {
       items.push({
-        group: "Karbo", food: i === 2 ? "Ubi jalar" : "Roti tawar", amount: i === 2 ? "1 biji sedang (135 g)" : "3 iris",
-        swap: `${i === 2 ? "3 iris roti" : "1 ubi sedang"}, 1½ potong singkong, 2 kentang sedang, atau 100 g nasi`,
+        group: t("Karbo"), food: t(i === 2 ? "Ubi jalar" : "Roti tawar"), amount: t(i === 2 ? "1 biji sedang (135 g)" : "3 iris"),
+        swap: t(i === 2 ? "3 iris roti, 1½ potong singkong, 2 kentang sedang, atau 100 g nasi" : "1 ubi sedang, 1½ potong singkong, 2 kentang sedang, atau 100 g nasi"),
       });
     } else if (item.rice > 0) {
-      items.push({ group: "Karbo", food: "Nasi putih", amount: `${item.rice * 100} g, sekitar ${fraction(item.rice / 2)} piring` });
+      items.push({ group: t("Karbo"), food: t("Nasi putih"), amount: t("{g} g, sekitar {plates} piring", { g: item.rice * 100, plates: fraction(item.rice / 2) }) });
     }
     if (item.side > 0) {
       const options = (snack || i === 0 ? MORNING : MAIN).filter((id) => id !== sideIds[i]);
       items.push({
-        group: "Lauk", food: snack ? "Telur rebus" : pick(chosen.dishes, seed + i), amount: chosen.amount(item.side),
-        swap: options.map((id) => `${SIDES[id].name.toLowerCase()} ${SIDES[id].amount(item.side)}`).join(", atau "),
+        group: t("Lauk"), food: t(snack ? "Telur rebus" : pick(chosen.dishes, seed + i)), amount: chosen.amount(item.side, t),
+        swap: options.map((id) => `${t(SIDES[id].name).toLowerCase()} ${SIDES[id].amount(item.side, t)}`).join(t(", atau ")),
       });
     }
-    if (item.tempe > 0) items.push({ group: "Lauk nabati", food: "Tempe", amount: "2 potong sedang (50 g)", swap: "2 potong sedang tahu (100 g)" });
+    if (item.tempe > 0) items.push({ group: t("Lauk nabati"), food: t("Tempe"), amount: t("2 potong sedang (50 g)"), swap: t("2 potong sedang tahu (100 g)") });
     if (item.vegetable > 0) {
-      items.push({ group: "Sayur", food: pick(VEGETABLES, seed + i * 2), amount: `${fraction(item.vegetable)} gelas`, swap: "sayur apa saja" });
+      items.push({ group: t("Sayur"), food: t(pick(VEGETABLES, seed + i * 2)), amount: t("{amount} gelas", { amount: fraction(item.vegetable) }), swap: t("sayur apa saja") });
     }
     if (item.fruit > 0) {
       const fruit = pick(FRUITS, seed + i);
-      items.push({ group: "Buah", food: fruit, amount: "", swap: FRUITS.filter((other) => other !== fruit).join(", atau ") });
+      items.push({ group: t("Buah"), food: t(fruit), amount: "", swap: FRUITS.filter((other) => other !== fruit).map((other) => t(other)).join(t(", atau ")) });
     }
-    if (item.oil > 0) items.push({ group: "Minyak masak", food: "Minyak goreng", amount: `${item.oil} sendok teh` });
+    if (item.oil > 0) items.push({ group: t("Minyak masak"), food: t("Minyak goreng"), amount: t("{n} sendok teh", { n: item.oil }) });
     const total = (key: keyof Nutrition) =>
       item.rice * RICE[key] + item.side * chosen[key] + item.tempe * TEMPE[key] + item.vegetable * VEGETABLE[key] + item.fruit * FRUIT[key] + item.oil * OIL[key];
-    return { name: item.name, time: item.time, items, kcal: total("kcal"), protein: total("protein") };
+    return { name: t(item.name), time: item.time, items, kcal: total("kcal"), protein: total("protein") };
   });
 
   return { meals, kcal: base("kcal") + oil * OIL.kcal, protein: base("protein"), carbs: base("carbs"), fat: base("fat") + oil * OIL.fat };

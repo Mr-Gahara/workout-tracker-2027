@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState } from "react";
 import type { Result } from "@/app/actions";
+import { useT } from "@/components/lang";
 
 type Props = {
   action: (previous: Result | null, form: FormData) => Promise<Result>;
@@ -10,6 +11,7 @@ type Props = {
 };
 
 export function SaveForm({ action, button, children }: Props) {
+  const t = useT();
   const [result, submit, pending] = useActionState(action, null);
   return (
     <form
@@ -23,7 +25,7 @@ export function SaveForm({ action, button, children }: Props) {
     >
       {children}
       <div className="actions">
-        <button className="button" disabled={pending}>{pending ? "Menyimpan…" : button}</button>
+        <button className="button" disabled={pending}>{pending ? t("Menyimpan…") : button}</button>
         <span role="status" className={result && !result.ok ? "error" : "muted"}>
           {pending ? "" : result?.message}
         </span>

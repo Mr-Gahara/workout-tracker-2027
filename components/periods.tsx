@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Bar } from "@/components/bar";
+import { useT } from "@/components/lang";
 import { dateRange, dayName, formatDate } from "@/lib/plan";
 import { dayStatus, percent, type Checks, type Period } from "@/lib/stats";
 
@@ -10,6 +11,7 @@ type View = "mingguan" | "bulanan";
 type Props = { weekly: Period[]; monthly: Period[]; checks: Checks; today: string };
 
 export function Periods({ weekly, monthly, checks, today }: Props) {
+  const t = useT();
   const [view, setView] = useState<View>("mingguan");
   const periods = view === "mingguan" ? weekly : monthly;
   const [picked, setPicked] = useState(periods.length - 1);
@@ -23,7 +25,7 @@ export function Periods({ weekly, monthly, checks, today }: Props) {
   const value = percent(current.overall);
   const before = previous && percent(previous.overall);
   const change = value !== null && before != null ? value - before : null;
-  const unit = view === "mingguan" ? "minggu" : "bulan";
+  const weeklyView = view === "mingguan";
 
   function show(next: View) {
     setView(next);
@@ -33,14 +35,14 @@ export function Periods({ weekly, monthly, checks, today }: Props) {
 
   return (
     <>
-      <div className="segments" role="group" aria-label="Pilih rentang">
+      <div className="segments" role="group" aria-label={t("Pilih rentang")}>
         {(["mingguan", "bulanan"] as const).map((option) => (
           <button key={option} type="button" aria-pressed={view === option} onClick={() => show(option)}>
-            {option === "mingguan" ? "Mingguan" : "Bulanan"}
+            {t(option === "mingguan" ? "Mingguan" : "Bulanan")}
           </button>
         ))}
       </div>
-      <p className="muted">Persen centangan yang selesai tiap {unit}. Ketuk batang untuk melihat rinciannya.</p>
+      <p className="muted">{t(weeklyView ? "Persen centangan yang selesai tiap minggu. Ketuk batang untuk melihat rinciannya." : "Persen centangan yang selesai tiap bulan. Ketuk batang untuk melihat rinciannya.")}</p>
 
       <div className="columns">
         <div className="columns-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
@@ -54,7 +56,7 @@ export function Periods({ weekly, monthly, checks, today }: Props) {
                 type="button"
                 className="column"
                 aria-pressed={index === picked}
-                aria-label={`${item.title}: ${height === null ? "belum ada data" : `${height}%`}`}
+                aria-label={`${item.title}: ${height === null ? t("belum ada data") : `${height}%`}`}
                 onClick={() => setPicked(index)}
               >
                 <span className="column-space">
@@ -69,8 +71,8 @@ export function Periods({ weekly, monthly, checks, today }: Props) {
       </div>
       {periods.length > PAGE && (
         <div className="pair">
-          <button type="button" className="button plain" disabled={start === 0} onClick={() => setPage(page + 1)}>Lebih lama</button>
-          <button type="button" className="button plain" disabled={page === 0} onClick={() => setPage(page - 1)}>Lebih baru</button>
+          <button type="button" className="button plain" disabled={start === 0} onClick={() => setPage(page + 1)}>{t("Lebih lama")}</button>
+          <button type="button" className="button plain" disabled={page === 0} onClick={() => setPage(page - 1)}>{t("Lebih baru")}</button>
         </div>
       )}
 
@@ -78,25 +80,32 @@ export function Periods({ weekly, monthly, checks, today }: Props) {
         <div>
           <h3>{current.title}</h3>
           <p>
-            {value === null ? "Belum ada data." : `${value}% selesai`}
+            {value === null ? t("Belum ada data.") : t("{value}% selesai", { value })}
             {change !== null && (
               <span className="muted">
-                {change === 0 ? `, sama dengan ${unit} sebelumnya` : `, ${change > 0 ? "naik" : "turun"} ${Math.abs(change)} poin dari ${unit} sebelumnya`}
+                {t(
+                  change === 0
+                    ? weeklyView ? ", sama dengan minggu sebelumnya" : ", sama dengan bulan sebelumnya"
+                    : change > 0
+                      ? weeklyView ? ", naik {points} poin dari minggu sebelumnya" : ", naik {points} poin dari bulan sebelumnya"
+                      : weeklyView ? ", turun {points} poin dari minggu sebelumnya" : ", turun {points} poin dari bulan sebelumnya",
+                  { points: Math.abs(change) },
+                )}
               </span>
             )}
           </p>
           <p className="small muted">
-            {current.days.lengkap} hari lengkap, {current.days.sebagian} sebagian, {current.days.bolong} bolong
+            {t("{done} hari lengkap, {part} sebagian, {missed} bolong", { done: current.days.lengkap, part: current.days.sebagian, missed: current.days.bolong })}
           </p>
         </div>
-        {view === "mingguan" && (
+        {weeklyView && (
           <ul className="strip">
             {dateRange(current.from, current.to).map((date) => {
               const status = dayStatus(checks, date, today);
               return (
                 <li key={date}>
-                  <span className="small muted">{dayName(date).slice(0, 3)}</span>
-                  <span className={`day ${status}`} aria-label={`${formatDate(date)}, ${status}`}>{Number(date.slice(8))}</span>
+                  <span className="small muted">{t(dayName(date)).slice(0, 3)}</span>
+                  <span className={`day ${status}`} aria-label={`${formatDate(date, t)}, ${t(status)}`}>{Number(date.slice(8))}</span>
                 </li>
               );
             })}
@@ -104,7 +113,7 @@ export function Periods({ weekly, monthly, checks, today }: Props) {
         )}
         <ul className="bars">
           {current.parts.map(({ label, tally }) => (
-            <Bar key={label} label={label} note={tally.total ? `${tally.done} dari ${tally.total}` : undefined} tally={tally} />
+            <Bar key={label} label={t(label)} note={tally.total ? t("{done} dari {total}", { done: tally.done, total: tally.total }) : undefined} tally={tally} />
           ))}
         </ul>
       </div>

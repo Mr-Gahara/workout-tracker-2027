@@ -1,5 +1,7 @@
 // Jadwal 2027. Semua tanggal berupa teks "YYYY-MM-DD" menurut WIB.
 
+import { ID, type Translate } from "./i18n.ts";
+
 export const START = "2027-01-01";
 export const PLAN_START = "2027-01-04";
 export const END = "2028-01-02";
@@ -146,11 +148,13 @@ export const MONTH_NAMES = [
 ];
 
 export const dayName = (date: string) => DAY_NAMES[weekday(date)];
-export function formatDate(date: string): string {
+export function formatDate(date: string, t: Translate = ID): string {
   const [year, month, day] = date.split("-").map(Number);
-  return `${day} ${MONTH_NAMES[month - 1]} ${year}`;
+  return `${day} ${t(MONTH_NAMES[month - 1])} ${year}`;
 }
-export function formatShort(date: string): string {
+export function formatShort(date: string, t: Translate = ID): string {
   const [, month, day] = date.split("-").map(Number);
-  return `${day} ${MONTH_NAMES[month - 1].slice(0, 3)}`;
+  return `${day} ${t(MONTH_NAMES[month - 1]).slice(0, 3)}`;
 }
+/** "Senin, 4 Januari 2027" */
+export const fullDate = (date: string, t: Translate = ID) => `${t(dayName(date))}, ${formatDate(date, t)}`;

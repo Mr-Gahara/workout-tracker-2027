@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { savePlanData } from "@/app/actions";
+import { useT } from "@/components/lang";
 import { SaveForm } from "@/components/save-form";
 
 export function PlanDataForm() {
+  const t = useT();
   const [text, setText] = useState("");
   return (
-    <SaveForm action={savePlanData} button="Simpan data plan">
+    <SaveForm action={savePlanData} button={t("Simpan data plan")}>
       <label className="field">
-        Pilih file data-untuk-web.txt
+        {t("Pilih file data-untuk-web.txt")}
         <input
           type="file"
           accept=".txt,text/plain"
@@ -17,7 +19,7 @@ export function PlanDataForm() {
         />
       </label>
       <label className="field">
-        Atau tempel isinya di sini
+        {t("Atau tempel isinya di sini")}
         <textarea name="text" rows={5} required value={text} onChange={(event) => setText(event.target.value)} />
       </label>
     </SaveForm>

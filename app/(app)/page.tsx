@@ -14,13 +14,15 @@ import { getChecks, getIntake, getNotes, getTests } from "@/lib/db";
 import { guideFor } from "@/lib/guide";
 import { NOTE_MAX, targetFor } from "@/lib/input";
 import {
-  CYCLES, ITEM_LABEL, START, dayName, daysBetween, formatDate, isMuscle, lockTime, planFor, todayWib, weekday,
+  CYCLES, ITEM_LABEL, START, daysBetween, fullDate, isMuscle, lockTime, planFor, todayWib, weekday,
 } from "@/lib/plan";
+import { getT } from "@/lib/preferences";
 import { streaks } from "@/lib/stats";
 import { workoutFor } from "@/lib/workout";
 
 export default async function TodayPage() {
   await requireLogin();
+  const t = await getT();
   const time = now();
   const today = todayWib(time);
   const plan = planFor(today);
@@ -29,12 +31,12 @@ export default async function TodayPage() {
     const wait = daysBetween(today, START);
     return (
       <header className="section">
-        <p className="muted">{dayName(today)}, {formatDate(today)}</p>
-        <h1>{wait > 0 ? `Mulai ${wait} hari lagi` : "Tahun 2027 sudah selesai"}</h1>
+        <p className="muted">{fullDate(today, t)}</p>
+        <h1>{wait > 0 ? t("Mulai {n} hari lagi", { n: wait }) : t("Tahun 2027 sudah selesai")}</h1>
         <p>
-          {wait > 0
+          {t(wait > 0
             ? "Centangan pertama terbuka otomatis pada 1 Januari 2027 pukul 00.00 WIB."
-            : "Semua catatanmu tetap bisa dilihat di Progres."}
+            : "Semua catatanmu tetap bisa dilihat di Progres.")}
         </p>
       </header>
     );
@@ -43,7 +45,7 @@ export default async function TodayPage() {
   const [checks, notes, tests, intake] = await Promise.all([getChecks(), getNotes(), getTests(), getIntake()]);
   const guide = guideFor(plan);
   const workout = workoutFor(plan);
-  const muscles = plan.items.filter(isMuscle).map((item) => ITEM_LABEL[item].toLowerCase()).join(", ");
+  const muscles = plan.items.filter(isMuscle).map((item) => t(ITEM_LABEL[item]).toLowerCase()).join(", ");
   const streak = streaks(checks, today).current;
   const needsTest = plan.week === 1 && !tests.some((row) => row.cycle === plan.cycle);
   const target = intake && targetFor(intake, plan);
@@ -54,63 +56,63 @@ export default async function TodayPage() {
         <div>
           <p className="muted">
             {plan.cycle
-              ? `${CYCLES[plan.cycle - 1].phase}, siklus ${plan.cycle}, minggu ${plan.week}`
-              : "Siklus 1 mulai Senin, 4 Januari"}
+              ? `${t(CYCLES[plan.cycle - 1].phase)}${t(", siklus {cycle}, minggu {week}", { cycle: plan.cycle, week: plan.week! })}`
+              : t("Siklus 1 mulai Senin, 4 Januari")}
           </p>
-          <h1>{dayName(today)}, {formatDate(today)}</h1>
+          <h1>{fullDate(today, t)}</h1>
           <Countdown key={today} lockAt={lockTime(today)} serverNow={time.getTime()} />
         </div>
-        {plan.rest && <p>Rest day. Cukup penuhi intake.</p>}
+        {plan.rest && <p>{t("Rest day. Cukup penuhi intake.")}</p>}
       </header>
 
       <div className="cols">
         <div className="col">
-          <section className="section" aria-label="Centangan hari ini">
+          <section className="section" aria-label={t("Centangan hari ini")}>
             {workout && (
               <div className="start">
-                <Link className="button" href="/latihan">Mulai workout {muscles}</Link>
+                <Link className="button" href="/latihan">{t("Mulai workout {names}", { names: muscles })}</Link>
                 <p className="small muted">
-                  Dipandu satu gerakan demi satu gerakan, lengkap dengan timer. Kalau latihan sendiri, langsung centang di bawah.
+                  {t("Dipandu satu gerakan demi satu gerakan, lengkap dengan timer. Kalau latihan sendiri, langsung centang di bawah.")}
                 </p>
               </div>
             )}
             <Checklist key={today} date={today} items={plan.items} checked={checks[today] ?? []} />
-            {streak > 0 && <p>Streak {streak} hari lengkap.</p>}
+            {streak > 0 && <p>{t("Streak {n} hari lengkap.", { n: streak })}</p>}
             {needsTest && (
               <p>
-                <Link href="/badan#tes">Tes awal siklus {plan.cycle} {weekday(today) === 0 ? "dijadwalkan hari ini" : "belum diisi"}</Link>
+                <Link href="/badan#tes">{t(weekday(today) === 0 ? "Tes awal siklus {cycle} dijadwalkan hari ini" : "Tes awal siklus {cycle} belum diisi", { cycle: plan.cycle! })}</Link>
               </p>
             )}
           </section>
 
           {guide && workout && (
             <section className="section">
-              <h2>Panduan latihan</h2>
+              <h2>{t("Panduan latihan")}</h2>
               <MoveList
-                title={`Pemanasan ${muscles}`}
-                duration="5 menit"
+                title={t("Pemanasan {names}", { names: muscles })}
+                duration={t("{n} menit", { n: 5 })}
                 moves={guide.warmup}
-                legend="Gambar 1 dan 2 dilakukan bergantian. Panah hijau menunjukkan arah gerak."
+                legend={t("Setiap gerakan terlihat dari dua sudut.")}
               >
-                Lakukan sebelum latihan, dengan gerakan pelan dan tanpa beban.
+                {t("Lakukan sebelum latihan, dengan gerakan pelan dan tanpa beban.")}
               </MoveList>
-              <WorkoutList title={`Gerakan ${muscles}`} workout={workout} />
+              <WorkoutList title={t("Gerakan {names}", { names: muscles })} workout={workout} />
               <MoveList
-                title={`Pendinginan ${muscles}`}
-                duration="3–5 menit"
+                title={t("Pendinginan {names}", { names: muscles })}
+                duration={t("{n} menit", { n: "3–5" })}
                 moves={guide.cooldown}
-                legend="Bagian oranye adalah otot yang harus terasa tertarik. Panah hijau menunjukkan arah tarikan."
+                legend={t("Bagian oranye adalah otot yang harus terasa tertarik.")}
               >
-                {plan.items.includes("kardio") && "Lakukan sesudah kardio, diawali jalan pelan 1 menit. "}
-                Tahan sampai terasa tertarik, bukan nyeri, sambil bernapas pelan.
+                {plan.items.includes("kardio") && `${t("Lakukan sesudah kardio, diawali jalan pelan 1 menit.")} `}
+                {t("Tahan sampai terasa tertarik, bukan nyeri, sambil bernapas pelan.")}
               </MoveList>
             </section>
           )}
 
           <section className="section">
-            <SaveForm key={today} action={saveNote.bind(null, today)} button="Simpan catatan">
+            <SaveForm key={today} action={saveNote.bind(null, today)} button={t("Simpan catatan")}>
               <label className="field">
-                Catatan hari ini (boleh kosong)
+                {t("Catatan hari ini (boleh kosong)")}
                 <textarea name="note" rows={2} maxLength={NOTE_MAX} defaultValue={notes[today] ?? ""} />
               </label>
             </SaveForm>
@@ -118,7 +120,7 @@ export default async function TodayPage() {
         </div>
 
         <section className="section">
-          <h2>Target intake hari ini</h2>
+          <h2>{t("Target intake hari ini")}</h2>
           {target ? (
             <>
               <TargetList target={target} />
@@ -126,7 +128,7 @@ export default async function TodayPage() {
               <FoodGuide target={target} />
             </>
           ) : (
-            <p><Link href="/badan#data-plan">Masukkan target kalori dan protein dari plan</Link></p>
+            <p><Link href="/badan#data-plan">{t("Masukkan target kalori dan protein dari plan")}</Link></p>
           )}
         </section>
       </div>

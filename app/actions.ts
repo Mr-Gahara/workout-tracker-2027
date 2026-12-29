@@ -7,16 +7,20 @@ import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
 import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
 import { inRange, isWeighDay, planFor, todayWib, type ItemId } from "@/lib/plan";
+import { getT } from "@/lib/preferences";
 
 export type Result = { ok: boolean; message: string };
 
 const MAX_FAILURES = 10;
-const DAY_CLOSED: Result = { ok: false, message: "Hari sudah berganti, jadi tidak bisa diisi lagi." };
-const fail = (message: string): Result => ({ ok: false, message });
+const DAY_CLOSED = "Hari sudah berganti, jadi tidak bisa diisi lagi.";
 
-function saved(message = "Tersimpan."): Result {
+async function fail(text: string, values?: Record<string, number>): Promise<Result> {
+  return { ok: false, message: (await getT())(text, values) };
+}
+
+async function saved(text = "Tersimpan."): Promise<Result> {
   revalidatePath("/", "layout");
-  return { ok: true, message };
+  return { ok: true, message: (await getT())(text) };
 }
 
 export async function login(_: Result | null, form: FormData): Promise<Result> {
@@ -36,7 +40,7 @@ export async function login(_: Result | null, form: FormData): Promise<Result> {
 export async function toggleItem(date: string, item: ItemId, checked: boolean): Promise<Result> {
   await requireLogin();
   const today = todayWib(now());
-  if (date !== today) return DAY_CLOSED;
+  if (date !== today) return fail(DAY_CLOSED);
   if (!planFor(today)?.items.includes(item)) return fail("Tidak ada di jadwal hari ini.");
   if (isWeighDay(today) && !(await db.hasWeight(today))) return fail("Isi berat badan dulu.");
   await db.setCheck(today, item, checked === true);
@@ -46,9 +50,9 @@ export async function toggleItem(date: string, item: ItemId, checked: boolean): 
 export async function saveNote(date: string, _: Result | null, form: FormData): Promise<Result> {
   await requireLogin();
   const today = todayWib(now());
-  if (date !== today || !inRange(today)) return DAY_CLOSED;
+  if (date !== today || !inRange(today)) return fail(DAY_CLOSED);
   const body = String(form.get("note") ?? "").trim();
-  if (body.length > NOTE_MAX) return fail(`Catatan paling panjang ${NOTE_MAX} huruf.`);
+  if (body.length > NOTE_MAX) return fail("Catatan paling panjang {n} huruf.", { n: NOTE_MAX });
   await db.setNote(today, body);
   return saved("Catatan tersimpan.");
 }
@@ -84,6 +88,6 @@ export async function savePlanData(_: Result | null, form: FormData): Promise<Re
   if (!intake && !estimate) return fail("Belum terbaca. Salin seluruh isi data-untuk-web.txt, lalu tempel lagi.");
   if (intake) await db.setIntake(intake);
   if (estimate) await db.setEstimate(estimate);
-  const names = [intake && "Target intake", estimate && "Perkiraan berat"].filter(Boolean);
-  return saved(`${names.join(" dan ")} tersimpan.`);
+  if (intake && estimate) return saved("Target intake dan Perkiraan berat tersimpan.");
+  return saved(intake ? "Target intake tersimpan." : "Perkiraan berat tersimpan.");
 }

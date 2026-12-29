@@ -6,7 +6,9 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { toggleItem } from "@/app/actions";
 import { ExerciseGuide } from "@/components/exercise-guide";
 import { Motion } from "@/components/figure";
+import { useT } from "@/components/lang";
 import { EXERCISE_FIGURES } from "@/lib/exercise-figures";
+import { doseText } from "@/lib/i18n";
 import { ITEM_LABEL, type ItemId, type Muscle } from "@/lib/plan";
 import { INITIAL, advance, shownSeconds, trainedMuscles, type Action, type Player, type Step, type StepKind } from "@/lib/player";
 
@@ -30,6 +32,7 @@ function restore(date: string, steps: Step[]): Player {
 type Props = { date: string; steps: Step[]; muscles: Muscle[] };
 
 export function WorkoutPlayer({ date, steps, muscles }: Props) {
+  const t = useT();
   const [state, dispatch] = useReducer(
     (current: Player, action: Action) => advance(current, action, steps),
     undefined,
@@ -118,17 +121,17 @@ export function WorkoutPlayer({ date, steps, muscles }: Props) {
   const seconds = shownSeconds(state, now);
   const firstExercise = steps.findIndex(({ kind }) => kind === "latihan");
   const next = steps[state.step + 1];
-  const sideNote = step.sides === 2 ? `, sisi ${state.side} dari 2` : "";
-  const setLabel = step.sets > 1 ? `Set ${state.set} dari ${step.sets}` : KIND_LABEL[step.kind];
+  const sideNote = step.sides === 2 ? t(", sisi {side} dari 2", { side: state.side }) : "";
+  const setLabel = step.sets > 1 ? t("Set {set} dari {total}", { set: state.set, total: step.sets }) : t(KIND_LABEL[step.kind]);
 
   return (
     <div className="player">
       <header className="section">
         <div className="bar-head">
-          <span className="muted">{KIND_LABEL[step.kind]}, langkah {state.step + 1} dari {steps.length}</span>
-          <Link href="/">Ke Hari ini</Link>
+          <span className="muted">{t(KIND_LABEL[step.kind])}{t(", langkah {step} dari {total}", { step: state.step + 1, total: steps.length })}</span>
+          <Link href="/">{t("Ke Hari ini")}</Link>
         </div>
-        <div className="track" role="progressbar" aria-label="Kemajuan workout" aria-valuenow={state.step} aria-valuemin={0} aria-valuemax={steps.length}>
+        <div className="track" role="progressbar" aria-label={t("Kemajuan workout")} aria-valuenow={state.step} aria-valuemin={0} aria-valuemax={steps.length}>
           <span style={{ width: `${(state.step / steps.length) * 100}%` }} />
         </div>
       </header>
@@ -136,8 +139,8 @@ export function WorkoutPlayer({ date, steps, muscles }: Props) {
       <div className="cols">
         <section className="section timer card">
           <div>
-            <h1>{step.name}</h1>
-            <p>{setLabel}: <strong>{step.dose}</strong>{sideNote}</p>
+            <h1>{t(step.name)}</h1>
+            <p>{setLabel}: <strong>{doseText(step.dose, t)}</strong>{sideNote}</p>
           </div>
 
           <Motion key={step.name} name={step.name} />
@@ -146,7 +149,7 @@ export function WorkoutPlayer({ date, steps, muscles }: Props) {
             <>
               <p className="clock muted">{clock(state.length ?? step.seconds ?? 0)}</p>
               <button type="button" className="button" onClick={() => press("mulai")}>
-                {step.sides === 2 && state.side === 2 ? "Mulai sisi 2" : step.sets > 1 ? `Mulai set ${state.set}` : "Mulai"}
+                {step.sides === 2 && state.side === 2 ? t("Mulai sisi 2") : step.sets > 1 ? t("Mulai set {set}", { set: state.set }) : t("Mulai")}
               </button>
             </>
           )}
@@ -154,52 +157,52 @@ export function WorkoutPlayer({ date, steps, muscles }: Props) {
             <>
               <p className="clock" role="timer">{clock(seconds)}</p>
               <p className="muted">
-                {!running ? "Dijeda" : step.seconds === null ? "Tekan selesai begitu jumlahnya tercapai" : "Tahan atau lanjutkan sampai waktunya habis"}
+                {t(!running ? "Dijeda" : step.seconds === null ? "Tekan selesai begitu jumlahnya tercapai" : "Tahan atau lanjutkan sampai waktunya habis")}
               </p>
               <button type="button" className="button" onClick={() => press("selesai-set")}>
-                {step.sides === 2 && state.side === 1 ? "Selesai sisi 1" : step.sets > 1 ? `Selesai set ${state.set}` : "Selesai"}
+                {step.sides === 2 && state.side === 1 ? t("Selesai sisi 1") : step.sets > 1 ? t("Selesai set {set}", { set: state.set }) : t("Selesai")}
               </button>
               <div className="pair">
-                <button type="button" className="button plain" onClick={() => press(running ? "jeda" : "lanjut")}>{running ? "Jeda" : "Lanjut"}</button>
-                <button type="button" className="button plain" onClick={() => dispatch({ type: "ulangi" })}>Ulangi set</button>
+                <button type="button" className="button plain" onClick={() => press(running ? "jeda" : "lanjut")}>{t(running ? "Jeda" : "Lanjut")}</button>
+                <button type="button" className="button plain" onClick={() => dispatch({ type: "ulangi" })}>{t("Ulangi set")}</button>
               </div>
             </>
           )}
           {state.mode === "istirahat" && (
             <>
               <p className="clock rest" role="timer">{clock(seconds)}</p>
-              <p className="muted">Istirahat dulu. Sesudah ini: {step.name}, {setLabel.toLowerCase()}.</p>
-              <button type="button" className="button" onClick={() => dispatch({ type: "lewati-istirahat" })}>Lewati istirahat</button>
-              <button type="button" className="button plain" onClick={() => dispatch({ type: "tambah-istirahat" })}>Tambah 15 detik</button>
+              <p className="muted">{t("Istirahat dulu. Sesudah ini: {name}, {set}.", { name: t(step.name), set: setLabel.toLowerCase() })}</p>
+              <button type="button" className="button" onClick={() => dispatch({ type: "lewati-istirahat" })}>{t("Lewati istirahat")}</button>
+              <button type="button" className="button plain" onClick={() => dispatch({ type: "tambah-istirahat" })}>{t("Tambah 15 detik")}</button>
             </>
           )}
 
           {state.mode !== "istirahat" && (
             <div className="pair">
-              <button type="button" className="button plain" disabled={state.step === 0} onClick={() => jump(state.step - 1)}>Kembali</button>
-              <button type="button" className="button plain" onClick={() => jump(state.step + 1)}>{next ? "Lewati gerakan" : "Akhiri"}</button>
+              <button type="button" className="button plain" disabled={state.step === 0} onClick={() => jump(state.step - 1)}>{t("Kembali")}</button>
+              <button type="button" className="button plain" onClick={() => jump(state.step + 1)}>{t(next ? "Lewati gerakan" : "Akhiri")}</button>
             </div>
           )}
           {step.kind === "pemanasan" && (
-            <button type="button" className="button plain" onClick={() => jump(firstExercise)}>Langsung ke latihan</button>
+            <button type="button" className="button plain" onClick={() => jump(firstExercise)}>{t("Langsung ke latihan")}</button>
           )}
-          <p className="small muted">{next ? `Berikutnya: ${next.name}` : "Ini langkah terakhir"}</p>
+          <p className="small muted">{next ? t("Berikutnya: {name}", { name: t(next.name) }) : t("Ini langkah terakhir")}</p>
         </section>
 
         <section className="section">
           {EXERCISE_FIGURES[step.name] ? (
             <ExerciseGuide key={step.name} name={step.name} motion={false} />
           ) : (
-            <p>{step.how}</p>
+            <p>{t(step.how)}</p>
           )}
           <details>
-            <summary>Lihat semua langkah</summary>
+            <summary>{t("Lihat semua langkah")}</summary>
             <ol className="steps">
               {steps.map(({ kind, name, dose, sets }, i) => (
                 <li key={kind + name} aria-current={i === state.step ? "step" : undefined}>
-                  <button type="button" className="link" onClick={() => jump(i)}>{name}</button>{" "}
+                  <button type="button" className="link" onClick={() => jump(i)}>{t(name)}</button>{" "}
                   <span className="small muted">
-                    {sets > 1 ? `${sets} × ` : ""}{dose}{state.done.includes(i) && ", selesai"}{i === state.step && ", sekarang"}
+                    {sets > 1 ? `${sets} × ` : ""}{doseText(dose, t)}{state.done.includes(i) && t(", selesai")}{i === state.step && t(", sekarang")}
                   </span>
                 </li>
               ))}
@@ -215,15 +218,16 @@ type FinishProps = { date: string; steps: Step[]; state: Player; muscles: Muscle
 
 function Finish({ date, steps, state, muscles, onBack, onReset }: FinishProps) {
   const router = useRouter();
+  const t = useT();
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const finished = (kind: StepKind) => steps.filter((step, i) => step.kind === kind && state.done.includes(i)).length;
   const planned = steps.filter(({ kind }) => kind === "latihan").length;
   const minutes = state.startedAt && state.finishedAt ? Math.max(1, Math.round((state.finishedAt - state.startedAt) / 60_000)) : 0;
   const trained = trainedMuscles(steps, state.done, muscles);
-  const unfinished = muscles.filter((muscle) => !trained.includes(muscle)).map((muscle) => ITEM_LABEL[muscle].toLowerCase()).join(", ");
+  const unfinished = muscles.filter((muscle) => !trained.includes(muscle)).map((muscle) => t(ITEM_LABEL[muscle]).toLowerCase()).join(", ");
   const items: ItemId[] = [...trained, ...(finished("kardio") > 0 ? (["kardio"] as const) : [])];
-  const names = items.map((item) => ITEM_LABEL[item].toLowerCase()).join(", ");
+  const names = items.map((item) => t(ITEM_LABEL[item]).toLowerCase()).join(", ");
 
   async function save() {
     setSaving(true);
@@ -241,29 +245,31 @@ function Finish({ date, steps, state, muscles, onBack, onReset }: FinishProps) {
       router.push("/");
     } catch {
       setSaving(false);
-      setMessage("Gagal tersimpan. Cek internet, lalu coba lagi.");
+      setMessage(t("Gagal tersimpan. Cek internet, lalu coba lagi."));
     }
   }
 
   return (
     <div className="section">
-      <h1>Workout selesai</h1>
+      <h1>{t("Workout selesai")}</h1>
       <p>
-        {finished("latihan")} dari {planned} gerakan dikerjakan{minutes > 0 && ` dalam ${minutes} menit`}.
-        {finished("latihan") < planned && " Sisanya dilewati."}
+        {t(minutes > 0 ? "{done} dari {total} gerakan dikerjakan dalam {n} menit." : "{done} dari {total} gerakan dikerjakan.", {
+          done: finished("latihan"), total: planned, n: minutes,
+        })}
+        {finished("latihan") < planned && ` ${t("Sisanya dilewati.")}`}
       </p>
       {items.length > 0 ? (
-        <button type="button" className="button" disabled={saving} onClick={save}>{saving ? "Menyimpan…" : `Centang ${names}`}</button>
+        <button type="button" className="button" disabled={saving} onClick={save}>{saving ? t("Menyimpan…") : t("Centang {names}", { names })}</button>
       ) : (
-        <p>Belum ada bagian yang selesai penuh, jadi belum ada yang bisa dicentang dari sini.</p>
+        <p>{t("Belum ada bagian yang selesai penuh, jadi belum ada yang bisa dicentang dari sini.")}</p>
       )}
-      {unfinished && <p>Gerakan {unfinished} belum lengkap. Kalau menurutmu sudah cukup, centang sendiri di Hari ini.</p>}
+      {unfinished && <p>{t("Gerakan {names} belum lengkap. Kalau menurutmu sudah cukup, centang sendiri di Hari ini.", { names: unfinished })}</p>}
       {message && <p role="status" className="error">{message}</p>}
       <div className="pair">
-        <button type="button" className="button plain" onClick={onBack}>Kembali</button>
-        <button type="button" className="button plain" onClick={onReset}>Ulang dari awal</button>
+        <button type="button" className="button plain" onClick={onBack}>{t("Kembali")}</button>
+        <button type="button" className="button plain" onClick={onReset}>{t("Ulang dari awal")}</button>
       </div>
-      <Link href="/">Ke Hari ini tanpa mencentang</Link>
+      <Link href="/">{t("Ke Hari ini tanpa mencentang")}</Link>
     </div>
   );
 }

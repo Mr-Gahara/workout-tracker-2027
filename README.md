@@ -13,7 +13,7 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 - **Progres**: grafik mingguan dan bulanan, kalender setahun, streak, dan persentase.
 - **Timbang tiap Minggu**: di hari Minggu, web meminta berat badan dulu lewat popup sebelum bisa dipakai. Minggu yang terlewat tidak bisa diisi belakangan.
 - **Badan**: grafik berat, panduan menimbang, dan tes awal siklus setiap 4 minggu.
-- **Lainnya**: login dengan password, mode gelap, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
+- **Lainnya**: login dengan password, tombol ikon untuk mode terang atau gelap, pilihan bahasa Indonesia atau Inggris, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
 
 ## Jadwal
 
@@ -56,6 +56,8 @@ npm run dev
 ```
 
 Untuk mencoba tanggal lain, isi `TRACKER_NOW`, misalnya `TRACKER_NOW=2027-01-08T20:00:00+07:00 npm run dev`. Pengaturan ini diabaikan di production.
+
+Teks di kode ditulis dalam bahasa Indonesia. Terjemahan Inggrisnya ada di `lib/en.ts`, dan `npm test` gagal kalau ada yang belum diterjemahkan.
 
 ```bash
 npm test

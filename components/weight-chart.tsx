@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/components/lang";
+import { decimal } from "@/lib/i18n";
 import { END, START, addDays, daysBetween, formatShort } from "@/lib/plan";
 
 type Point = { date: string; kg: number };
@@ -8,7 +10,6 @@ type Props = { weights: (Point & { target: number | null })[]; estimate: Point[]
 
 const HEIGHT = 260;
 const PAD = { top: 26, right: 16, bottom: 28, left: 40 };
-const kg = (value: number) => value.toFixed(1).replace(".", ",");
 
 function interpolate(points: Point[], date: string) {
   for (let i = 1; i < points.length; i++) {
@@ -21,6 +22,8 @@ function interpolate(points: Point[], date: string) {
 }
 
 export function WeightChart({ weights, estimate, today }: Props) {
+  const t = useT();
+  const kg = (value: number) => decimal(value.toFixed(1), t);
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -69,8 +72,8 @@ export function WeightChart({ weights, estimate, today }: Props) {
     <div>
       {line.length > 0 && (
         <ul className="legend">
-          <li><svg width="24" height="8" aria-hidden="true"><path d="M0 4H24" stroke="var(--chart)" strokeWidth="2" /></svg>Beratmu</li>
-          <li><svg width="24" height="8" aria-hidden="true"><path d="M0 4H24" stroke="var(--ink-2)" strokeWidth="1.5" strokeDasharray="6 4" /></svg>Perkiraan plan</li>
+          <li><svg width="24" height="8" aria-hidden="true"><path d="M0 4H24" stroke="var(--chart)" strokeWidth="2" /></svg>{t("Beratmu")}</li>
+          <li><svg width="24" height="8" aria-hidden="true"><path d="M0 4H24" stroke="var(--ink-2)" strokeWidth="1.5" strokeDasharray="6 4" /></svg>{t("Perkiraan plan")}</li>
         </ul>
       )}
       <div className="chart" ref={box} style={{ minHeight: HEIGHT }}>
@@ -78,7 +81,7 @@ export function WeightChart({ weights, estimate, today }: Props) {
           <svg
             height={HEIGHT}
             role="img"
-            aria-label={`Grafik berat badan. Terakhir ${kg(last.kg)} kg. Angka lengkap ada di tabel di bawah.`}
+            aria-label={t("Grafik berat badan. Terakhir {kg} kg. Angka lengkap ada di tabel di bawah.", { kg: kg(last.kg) })}
             tabIndex={0}
             onPointerMove={(event) => pick(event.clientX)}
             onPointerDown={(event) => pick(event.clientX)}
@@ -97,8 +100,8 @@ export function WeightChart({ weights, estimate, today }: Props) {
               </g>
             ))}
             <text x={PAD.left} y={14}>kg</text>
-            <text x={PAD.left} y={HEIGHT - 6}>{formatShort(from)}</text>
-            <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end">{formatShort(end)}</text>
+            <text x={PAD.left} y={HEIGHT - 6}>{formatShort(from, t)}</text>
+            <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end">{formatShort(end, t)}</text>
             {picked && <line x1={x(picked.date)} x2={x(picked.date)} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke="var(--ink-2)" />}
             {line.length > 1 && <path d={path(line)} fill="none" stroke="var(--ink-2)" strokeWidth="1.5" strokeDasharray="6 4" />}
             <path d={path(weights)} fill="none" stroke="var(--chart)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
@@ -115,8 +118,8 @@ export function WeightChart({ weights, estimate, today }: Props) {
           >
             <strong>{kg(picked.kg)} kg</strong>
             <span className="muted">
-              Minggu, {formatShort(picked.date)}
-              {picked.target !== null && <><br />Perkiraan {kg(picked.target)} kg</>}
+              {t("Minggu")}, {formatShort(picked.date, t)}
+              {picked.target !== null && <><br />{t("Perkiraan {kg} kg", { kg: kg(picked.target) })}</>}
             </span>
           </div>
         )}

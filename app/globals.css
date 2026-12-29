@@ -1,34 +1,20 @@
 :root {
   color-scheme: light dark;
-  --page: #f6f7f5;
-  --surface: #ffffff;
-  --ink: #191c19;
-  --ink-2: #5a615b;
-  --line: #dfe3de;
-  --accent: #0b7030;
-  --on-accent: #ffffff;
-  --accent-soft: #cfe9d6;
-  --danger: #b3261e;
-  --stretch: #d9530f;
-  --chart: #257de0;
-  --grid: #e7e7e7;
+  --page: light-dark(#f6f7f5, #101210);
+  --surface: light-dark(#ffffff, #1a1d1a);
+  --ink: light-dark(#191c19, #eef1ee);
+  --ink-2: light-dark(#5a615b, #a3aba4);
+  --line: light-dark(#dfe3de, #343a35);
+  --accent: light-dark(#0b7030, #5fca7d);
+  --on-accent: light-dark(#ffffff, #08210f);
+  --accent-soft: light-dark(#cfe9d6, #234a2f);
+  --danger: light-dark(#b3261e, #ff9a90);
+  --stretch: light-dark(#d9530f, #ff8a4c);
+  --chart: light-dark(#257de0, #338ced);
+  --grid: light-dark(#e7e7e7, #303430);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #101210;
-    --surface: #1a1d1a;
-    --ink: #eef1ee;
-    --ink-2: #a3aba4;
-    --line: #343a35;
-    --accent: #5fca7d;
-    --on-accent: #08210f;
-    --accent-soft: #234a2f;
-    --danger: #ff9a90;
-    --stretch: #ff8a4c;
-  --chart: #338ced;
-    --grid: #303430;
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body {
@@ -48,7 +34,7 @@ a { color: var(--accent); }
 .page {
   max-width: 640px;
   margin: 0 auto;
-  padding: 28px 16px calc(112px + env(safe-area-inset-bottom));
+  padding: 14px 16px calc(112px + env(safe-area-inset-bottom));
   display: grid;
   gap: 32px;
 }
@@ -56,6 +42,20 @@ a { color: var(--accent); }
 .section { display: grid; gap: 14px; }
 .muted { color: var(--ink-2); }
 .small { font-size: 0.9rem; }
+
+/* Tema dan bahasa */
+.top { max-width: 640px; margin: 0 auto; padding: 12px 16px 0; display: flex; justify-content: flex-end; }
+.settings { display: flex; align-items: center; gap: 8px; }
+.langs { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.langs button { min-width: 44px; min-height: 44px; font-size: 0.9rem; background: transparent; color: var(--ink-2); border: 0; cursor: pointer; }
+.langs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 650; }
+.langs button:focus-visible { outline-offset: -4px; }
+.icon-button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+/* Matahari di mode gelap, bulan di mode terang. */
+.sun { display: none; }
+@media (prefers-color-scheme: dark) { .sun { display: inline; } .moon { display: none; } }
+[data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
+[data-theme="light"] .moon, [data-theme="dark"] .sun { display: inline; }
 
 /* Navigasi bawah */
 .nav {
@@ -370,6 +370,7 @@ th:first-child, td:first-child { text-align: left; }
     border-top: 0;
     border-right: 1px solid var(--line);
   }
+  .top { position: fixed; z-index: 3; left: 0; bottom: 0; width: 220px; margin: 0; padding: 20px 30px; justify-content: flex-start; }
   .nav-title { display: block; padding: 0 14px 20px; font-size: 1.15rem; }
   .nav a { flex: none; max-width: none; padding: 12px 14px; text-align: left; border-top: 0; border-radius: 8px; }
   .nav a:hover { background: var(--page); }

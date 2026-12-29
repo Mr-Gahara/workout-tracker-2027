@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useT } from "@/components/lang";
+import { Settings } from "@/components/settings";
 import { WeighForm, WeighSteps } from "@/components/weigh-form";
 
 /** Sengaja tidak bisa ditutup. Hilang sendiri setelah berat tersimpan. */
 export function WeighDialog({ date, title }: { date: string; title: string }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -25,10 +28,11 @@ export function WeighDialog({ date, title }: { date: string; title: string }) {
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="judul-timbang">
       <div className="section">
+        <Settings />
         <h2 id="judul-timbang">{title}</h2>
-        <p>Isi berat badanmu dulu sebelum mulai. Halaman lain terbuka setelah ini tersimpan.</p>
+        <p>{t("Isi berat badanmu dulu sebelum mulai. Halaman lain terbuka setelah ini tersimpan.")}</p>
         <WeighForm date={date} />
-        <h3>Cara menimbang</h3>
+        <h3>{t("Cara menimbang")}</h3>
         <WeighSteps />
       </div>
     </dialog>

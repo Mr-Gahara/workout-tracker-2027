@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import { toggleItem } from "@/app/actions";
+import { useT } from "@/components/lang";
 import { ITEM_LABEL, type ItemId } from "@/lib/plan";
 
 const HINT: Partial<Record<ItemId, string>> = {
@@ -14,6 +15,7 @@ type Props = { date: string; items: ItemId[]; checked: ItemId[] };
 
 export function Checklist({ date, items, checked }: Props) {
   const router = useRouter();
+  const t = useT();
   const [, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [shown, apply] = useOptimistic(checked, (current, { item, on }: { item: ItemId; on: boolean }) =>
@@ -32,7 +34,7 @@ export function Checklist({ date, items, checked }: Props) {
           router.refresh();
         }
       } catch {
-        setError("Gagal tersimpan. Cek internet, lalu coba lagi.");
+        setError(t("Gagal tersimpan. Cek internet, lalu coba lagi."));
       }
     });
   }
@@ -56,15 +58,15 @@ export function Checklist({ date, items, checked }: Props) {
                 </svg>
               </span>
               <span>
-                <strong>{ITEM_LABEL[item]}</strong>
-                <span className="small muted">{HINT[item] ?? "Semua gerakan otot ini selesai"}</span>
+                <strong>{t(ITEM_LABEL[item])}</strong>
+                <span className="small muted">{t(HINT[item] ?? "Semua gerakan otot ini selesai")}</span>
               </span>
             </button>
           </li>
         ))}
       </ul>
       <p role="status" className={error ? "error" : undefined}>
-        {error || (done === items.length ? "Hari ini lengkap." : `${done} dari ${items.length} selesai`)}
+        {error || (done === items.length ? t("Hari ini lengkap.") : t("{done} dari {total} selesai", { done, total: items.length }))}
       </p>
     </>
   );

@@ -1,6 +1,7 @@
 import {
   MONTH_NAMES, MUSCLES, START, END, addDays, dateRange, formatShort, isMuscle, mondayOf, planFor, type ItemId,
 } from "./plan.ts";
+import { ID, type Translate } from "./i18n.ts";
 
 /** Item yang sudah dicentang, per tanggal. */
 export type Checks = Record<string, ItemId[]>;
@@ -89,24 +90,24 @@ function period(checks: Checks, today: string, label: string, title: string, fro
 }
 
 /** Minggu (Senin sampai Minggu) yang sudah dimulai. */
-export function weeklyPeriods(checks: Checks, today: string): Period[] {
+export function weeklyPeriods(checks: Checks, today: string, t: Translate = ID): Period[] {
   const last = today < END ? today : END;
   const periods: Period[] = [];
   for (let monday = mondayOf(START); monday <= last; monday = addDays(monday, 7)) {
     const from = monday < START ? START : monday;
     const to = addDays(monday, 6);
-    periods.push(period(checks, today, formatShort(from), `${formatShort(from)} – ${formatShort(to)}`, from, to));
+    periods.push(period(checks, today, formatShort(from, t), `${formatShort(from, t)} – ${formatShort(to, t)}`, from, to));
   }
   return periods;
 }
 
 /** Bulan yang sudah dimulai. */
-export function monthlyPeriods(checks: Checks, today: string): Period[] {
+export function monthlyPeriods(checks: Checks, today: string, t: Translate = ID): Period[] {
   const months = Object.entries(Object.groupBy(dateRange(START, today < END ? today : END), (date) => date.slice(0, 7)));
   return months.map(([key]) => {
     const [year, month] = key.split("-").map(Number);
     const lastDay = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
-    const name = MONTH_NAMES[month - 1];
+    const name = t(MONTH_NAMES[month - 1]);
     return period(checks, today, name.slice(0, 3), `${name} ${year}`, `${key}-01`, lastDay < END ? lastDay : END);
   });
 }

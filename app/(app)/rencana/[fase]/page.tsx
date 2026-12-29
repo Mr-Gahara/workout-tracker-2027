@@ -8,6 +8,7 @@ import { now } from "@/lib/clock";
 import { getChecks } from "@/lib/db";
 import { SESSIONS } from "@/lib/exercises";
 import { PHASES, daysBetween, formatDate, formatShort, todayWib } from "@/lib/plan";
+import { getT } from "@/lib/preferences";
 import { tally } from "@/lib/stats";
 import { HEAVY_CYCLES, LIGHT_CYCLES, progression } from "@/lib/workout";
 
@@ -19,13 +20,15 @@ const findPhase = async ({ params }: Props) => {
 };
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  return { title: `Fase ${(await findPhase(props))?.name ?? ""}` };
+  const t = await getT();
+  return { title: t("Fase {name}", { name: t((await findPhase(props))?.name ?? "") }) };
 }
 
 export default async function PhasePage(props: Props) {
   await requireLogin();
   const phase = await findPhase(props);
   if (!phase) notFound();
+  const t = await getT();
 
   const today = todayWib(now());
   const checks = await getChecks();
@@ -38,47 +41,47 @@ export default async function PhasePage(props: Props) {
   return (
     <>
       <header className="section">
-        <p><Link href="/rencana">Kembali ke Rencana</Link></p>
+        <p><Link href="/rencana">{t("Kembali ke Rencana")}</Link></p>
         <div>
-          <p className="muted">Fase {phase.number} dari {PHASES.length}</p>
-          <h1>{phase.name}</h1>
+          <p className="muted">{t("Fase {number} dari {total}", { number: phase.number, total: PHASES.length })}</p>
+          <h1>{t(phase.name)}</h1>
         </div>
-        <p>{phase.focus}</p>
+        <p>{t(phase.focus)}</p>
         <p className="muted">
-          {formatDate(phase.start)} – {formatDate(phase.end)}, {length / 7} minggu.{" "}
+          {formatDate(phase.start, t)} – {formatDate(phase.end, t)}, {t("{n} minggu", { n: length / 7 })}.{" "}
           {current
-            ? `Sekarang hari ke-${daysBetween(phase.start, today) + 1} dari ${length}.`
-            : today > phase.end ? "Sudah selesai." : `Mulai ${daysBetween(today, phase.start)} hari lagi.`}
+            ? t("Sekarang hari ke-{day} dari {days}.", { day: daysBetween(phase.start, today) + 1, days: length })
+            : today > phase.end ? t("Sudah selesai.") : `${t("Mulai {n} hari lagi", { n: daysBetween(today, phase.start) })}.`}
         </p>
       </header>
 
       <div className="cols">
         <section className="section">
-          <h2>Progres</h2>
+          <h2>{t("Progres")}</h2>
           <ul className="bars">
-            <Bar label="Seluruh fase" tally={tally(checks, phase.start, phase.end, today)} />
+            <Bar label={t("Seluruh fase")} tally={tally(checks, phase.start, phase.end, today)} />
             {phase.cycles.map(({ number, start, end }) => (
-              <Bar key={number} label={`Siklus ${number}`} note={`${formatShort(start)} – ${formatShort(end)}`} tally={tally(checks, start, end, today)} />
+              <Bar key={number} label={t("Siklus {number}", { number })} note={`${formatShort(start, t)} – ${formatShort(end, t)}`} tally={tally(checks, start, end, today)} />
             ))}
           </ul>
         </section>
 
         <section className="section">
-          <h2>Cara menjalankan</h2>
+          <h2>{t("Cara menjalankan")}</h2>
           <ul className="steps">
-            <li>Minggu 1 dan 3 berisi 4 hari latihan. Minggu 2 dan 4 berisi 5 hari latihan.</li>
-            <li>Minggu 1 di siklus {lightCycles.join(" dan ")} ringan, cukup 2 set.</li>
-            <li>Di siklus {heavyCycles.join(" dan ")}, gerakan nomor 1 dan 2 jadi 4 set, kecuali di minggu ringan.</li>
-            <li>Berhenti saat masih sanggup 1–2 kali lagi dengan gerakan rapi.</li>
-            <li>Kalau belum sanggup, pakai versi lebih mudah. Kalau semua set terasa ringan, pakai versi lebih sulit.</li>
+            <li>{t("Minggu 1 dan 3 berisi 4 hari latihan. Minggu 2 dan 4 berisi 5 hari latihan.")}</li>
+            <li>{t("Minggu 1 di siklus {cycles} ringan, cukup 2 set.", { cycles: lightCycles.join(t(" dan ")) })}</li>
+            <li>{t("Di siklus {cycles}, gerakan nomor 1 dan 2 jadi 4 set, kecuali di minggu ringan.", { cycles: heavyCycles.join(t(" dan ")) })}</li>
+            <li>{t("Berhenti saat masih sanggup 1–2 kali lagi dengan gerakan rapi.")}</li>
+            <li>{t("Kalau belum sanggup, pakai versi lebih mudah. Kalau semua set terasa ringan, pakai versi lebih sulit.")}</li>
           </ul>
         </section>
       </div>
 
       <section className="section">
-        <h2>Latihan di fase ini</h2>
+        <h2>{t("Latihan di fase ini")}</h2>
         <p className="muted">
-          Angkanya set × jumlah, dari awal sampai akhir fase. Naiknya pelan tiap minggu. Ketuk gerakan untuk melihat gambar caranya.
+          {t("Angkanya set × jumlah, dari awal sampai akhir fase. Naiknya pelan tiap minggu. Ketuk gerakan untuk melihat gambar caranya.")}
         </p>
         <FigureLegend />
         <div className="sessions">
@@ -87,8 +90,8 @@ export default async function PhasePage(props: Props) {
             return (
               <article key={day + weeks} className="card section">
                 <div>
-                  <h3>{day}: {target}</h3>
-                  <p className="small muted">{weeks === "semua minggu" ? "Setiap minggu" : `Hanya ${weeks}`}</p>
+                  <h3>{t(day)}: {t(target)}</h3>
+                  <p className="small muted">{t(weeks === "semua minggu" ? "Setiap minggu" : `Hanya ${weeks}`)}</p>
                 </div>
                 <div>
                   {exercises.map(({ name, unit }, i) => {
@@ -98,8 +101,8 @@ export default async function PhasePage(props: Props) {
                         <summary>
                           <ExerciseThumb name={name} />
                           <span>
-                            {i + 1}. {name}
-                            <span className="small muted">{from.sets} × {from.reps} → {to.sets} × {to.reps} {unit}</span>
+                            {i + 1}. {t(name)}
+                            <span className="small muted">{from.sets} × {from.reps} → {to.sets} × {to.reps} {t(unit)}</span>
                           </span>
                         </summary>
                         <ExerciseGuide name={name} />
@@ -111,8 +114,8 @@ export default async function PhasePage(props: Props) {
                       <summary>
                         <ExerciseThumb name={cardio.name} />
                         <span>
-                          Kardio: {cardio.name.toLowerCase()}
-                          <span className="small muted">{cardio.minutes[0]} → {cardio.minutes[cardio.minutes.length - 1]} menit</span>
+                          {t("Kardio")}: {t(cardio.name).toLowerCase()}
+                          <span className="small muted">{cardio.minutes[0]} → {t("{n} menit", { n: cardio.minutes[cardio.minutes.length - 1] })}</span>
                         </span>
                       </summary>
                       <ExerciseGuide name={cardio.name} />
@@ -126,15 +129,15 @@ export default async function PhasePage(props: Props) {
       </section>
 
       <section className="section">
-        <h2>Cek keamanan kursi dan tas</h2>
+        <h2>{t("Cek keamanan kursi dan tas")}</h2>
         <ul className="steps">
-          <li>Kursi harus menempel ke dinding dan tidak beroda.</li>
-          <li>Isi tas ransel mulai dari 3–5 kg. Tambah 0,5–1 kg kalau semua set terasa ringan.</li>
-          <li>Berhenti kalau ada nyeri tajam di sendi, nyeri dada, pusing, atau sesak tidak wajar.</li>
+          <li>{t("Kursi harus menempel ke dinding dan tidak beroda.")}</li>
+          <li>{t("Isi tas ransel mulai dari 3–5 kg. Tambah 0,5–1 kg kalau semua set terasa ringan.")}</li>
+          <li>{t("Berhenti kalau ada nyeri tajam di sendi, nyeri dada, pusing, atau sesak tidak wajar.")}</li>
         </ul>
       </section>
 
-      {next && <Link className="button plain" href={`/rencana/${next.slug}`}>Fase berikutnya: {next.name}</Link>}
+      {next && <Link className="button plain" href={`/rencana/${next.slug}`}>{t("Fase berikutnya: {name}", { name: t(next.name) })}</Link>}
     </>
   );
 }

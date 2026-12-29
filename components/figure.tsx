@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState } from "react";
+import { useT } from "@/components/lang";
 import type { Frame, P } from "@/lib/pose";
 import { clipsFor, type Clip } from "@/lib/second-view";
 import { timeline } from "@/lib/tween";
@@ -149,6 +150,7 @@ function Drawing({ frame, box, step, clip }: Props) {
 
 /** Gerakan yang sama dari dua sudut, bergerak bersamaan selama terlihat di layar. */
 export function Motion({ name }: { name: string }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -164,7 +166,7 @@ export function Motion({ name }: { name: string }) {
       {clips.map((clip, i) => (
         <figure key={clip.angle}>
           <Drawing frame={clip.frames[visible ? 0 : Math.min(1, clip.frames.length - 1)]} box={boxes[i]} clip={visible ? clip : undefined} />
-          <figcaption className="small muted">{clip.angle}</figcaption>
+          <figcaption className="small muted">{t(clip.angle)}</figcaption>
         </figure>
       ))}
     </div>
