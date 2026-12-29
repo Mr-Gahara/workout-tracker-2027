@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { estimateAt, parseCount, parseEstimate, parseWeight } from "../lib/input.ts";
+import { CYCLES, END, START, dateRange, dayName, lockTime, mondayOf, planFor, todayWib } from "../lib/plan.ts";
+import { cycleTallies, dayStatus, itemTallies, percent, streaks, type Checks } from "../lib/stats.ts";
+
+test("hari berganti tepat 00.00 WIB", () => {
+  assert.equal(todayWib(new Date("2026-12-31T16:59:59.999Z")), "2026-12-31");
+  assert.equal(todayWib(new Date("2026-12-31T17:00:00Z")), "2027-01-01");
+  assert.equal(lockTime("2027-01-01"), Date.parse("2027-01-01T17:00:00Z"));
+});
+
+test("rentang tracking", () => {
+  assert.equal(planFor("2026-12-31"), null);
+  assert.equal(planFor("2028-01-03"), null);
+  assert.equal(dateRange(START, END).length, 367);
+  assert.equal(dayName(START), "Jumat");
+  assert.equal(mondayOf("2027-01-10"), "2027-01-04");
+  assert.equal(CYCLES[12].end, END);
+});
+
+test("1-3 Januari hanya intake", () => {
+  for (const date of dateRange("2027-01-01", "2027-01-03")) {
+    assert.deepEqual(planFor(date)?.items, ["intake"]);
+    assert.equal(planFor(date)?.cycle, null);
+  }
+});
+
+test("minggu 4 hari dan 5 hari", () => {
+  assert.deepEqual(planFor("2027-01-04")?.items, ["lengan", "calisthenics", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-05")?.items, ["dada", "calisthenics", "intake"]);
+  assert.deepEqual(planFor("2027-01-07")?.items, ["intake"]);
+  assert.deepEqual(planFor("2027-01-08")?.items, ["punggung", "bahu", "core", "calisthenics", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-09")?.items, ["intake"]);
+  assert.deepEqual(planFor("2027-01-15")?.items, ["punggung", "calisthenics", "kardio", "intake"]);
+  assert.deepEqual(planFor("2027-01-16")?.items, ["bahu", "core", "calisthenics", "kardio", "intake"]);
+});
+
+test("status, streak, dan persentase", () => {
+  const checks: Checks = {
+    "2027-01-01": ["intake"],
+    "2027-01-02": ["intake"],
+    "2027-01-04": ["lengan", "intake"],
+    "2027-01-05": ["dada", "calisthenics", "intake"],
+    "2027-01-06": ["kaki"],
+  };
+  const today = "2027-01-06";
+  assert.equal(dayStatus(checks, "2027-01-02", today), "lengkap");
+  assert.equal(dayStatus(checks, "2027-01-03", today), "bolong");
+  assert.equal(dayStatus(checks, "2027-01-04", today), "sebagian");
+  assert.equal(dayStatus(checks, today, today), "hari-ini");
+  assert.equal(dayStatus(checks, "2027-01-07", today), "nanti");
+  assert.deepEqual(streaks(checks, today), { current: 1, best: 2 });
+
+  const intake = itemTallies(checks, today).find((row) => row.item === "intake")!;
+  assert.deepEqual([intake.done, intake.total], [4, 5]);
+  const first = cycleTallies(checks, today)[0];
+  assert.deepEqual([first.done, first.total], [6, 8]);
+  assert.equal(percent(cycleTallies(checks, today)[1]), null);
+});
+
+test("streak tetap benar setelah tahun selesai", () => {
+  const checks = Object.fromEntries(dateRange(START, END).map((date) => [date, planFor(date)!.items]));
+  assert.deepEqual(streaks(checks, "2028-03-01"), { current: 367, best: 367 });
+});
+
+test("membaca angka yang diketik", () => {
+  assert.equal(parseWeight("60,5"), 60.5);
+  assert.equal(parseWeight(" 60.25 "), 60.25);
+  for (const bad of ["", "abc", "5", "999", "60,555", "-60"]) assert.equal(parseWeight(bad), null);
+  assert.equal(parseCount(""), null);
+  assert.equal(parseCount("12"), 12);
+  assert.equal(parseCount("1.5"), undefined);
+});
+
+test("membaca perkiraan berat yang ditempel", () => {
+  const lines = Array.from({ length: 13 }, (_, i) => `Siklus ${String(i + 1).padStart(2)} : ${60 + i}.0 kg`);
+  const estimate = parseEstimate([...lines, "Akhir     : 73.0 kg"].join("\n"))!;
+  assert.equal(estimate.length, 14);
+  assert.equal(estimateAt(estimate, "2027-01-04"), 60);
+  assert.equal(estimateAt(estimate, "2027-01-18"), 60.5);
+  assert.equal(estimateAt(estimate, END), 73);
+  assert.equal(estimateAt(estimate, START), null);
+  assert.equal(parseEstimate(lines.join("\n")), null);
+});
