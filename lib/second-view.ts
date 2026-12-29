@@ -106,8 +106,7 @@ add(["Curl Tas Ransel", "Tahan Curl Tas"], "Dari depan", { elbow: 11, hand: 5 })
 add(["Curl Tas Satu Lengan"], "Dari depan", { elbow: 11, hand: 11, rest: HANG });
 add(["Push-up Sempit Lutut"], "Dari depan", { elbow: [9, 14], hand: 9 });
 add(["Push-up Diamond Lutut", "Push-up Diamond"], "Dari depan", { elbow: [9, 20], hand: 3 });
-add(["Ekstensi Trisep Dinding"], "Dari belakang", { elbow: [10, 12], hand: 9 }, BOARD);
-add(["Ekstensi Trisep Meja"], "Dari belakang", { elbow: [10, 12], hand: 9 }, { table: [28, 92, 77] });
+add(["Ekstensi Trisep Dinding", "Ekstensi Trisep Dinding Kaki Mundur"], "Dari belakang", { elbow: [10, 12], hand: 9 }, BOARD);
 add(["Dip Kursi"], "Dari depan", { elbow: [11, 14], hand: 12 }, { chair: SEAT });
 // Dada
 add(["Push-up Dinding", "Push-up dinding"], "Dari belakang", { elbow: [12, 20], hand: 14 }, BOARD);

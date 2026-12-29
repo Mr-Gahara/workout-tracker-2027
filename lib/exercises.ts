@@ -231,7 +231,7 @@ export const SESSIONS: Session[][] = [
         { name: "Row Tas Genggam Bawah", unit: "kali", reps: [10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15, 15] },
         { name: "Push-up Diamond", unit: "kali", reps: [8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15] },
         { name: "Curl Tas Satu Lengan", unit: "kali per sisi", reps: [10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15, 15] },
-        { name: "Ekstensi Trisep Meja", unit: "kali", reps: [5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10] },
+        { name: "Ekstensi Trisep Dinding Kaki Mundur", unit: "kali", reps: [10, 10, 11, 11, 11, 12, 12, 12, 13, 13, 13, 14, 14, 14, 15, 15] },
         { name: "Remas Handuk", unit: "detik", reps: [35, 35, 35, 40, 40, 40, 40, 40, 45, 45, 45, 45, 45, 50, 50, 50] },
       ],
     },
@@ -342,11 +342,11 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
     easier: "berdiri lebih dekat",
     harder: "berdiri lebih jauh",
   },
-  "Ekstensi Trisep Meja": {
+  "Ekstensi Trisep Dinding Kaki Mundur": {
     muscle: "lengan",
-    how: "Seperti Ekstensi Trisep Dinding, tapi tangan di tepi meja kokoh yang menempel ke dinding. Badan lurus, kepala turun ke arah tangan, lalu dorong. Tidak ada meja: kerjakan Ekstensi Trisep Dinding dengan kaki lebih mundur.",
+    how: "Seperti Ekstensi Trisep Dinding, tapi kaki mundur satu langkah lagi supaya lebih berat. Badan lurus, tumit boleh terangkat. Pakai alas kaki atau lantai yang tidak licin.",
     easier: "Ekstensi Trisep Dinding",
-    harder: "mundurkan kaki",
+    harder: "turun 3 detik",
   },
   "Dip Kursi": {
     muscle: "lengan",

@@ -172,6 +172,7 @@ details[open] > summary { margin-bottom: 8px; }
 .fig-halo { stroke: var(--surface); stroke-width: 8.5; }
 .fig-bottle { stroke: var(--chart); stroke-width: 6; }
 .fig-eye { fill: var(--surface); }
+.fig-mat { fill: var(--accent-soft); opacity: 0.55; }
 .fig-board { fill: var(--line); opacity: 0.45; }
 .fig-head { fill: var(--ink); stroke: var(--surface); stroke-width: 1.5; }
 .fig-stretch { stroke: var(--stretch); stroke-width: 6; }

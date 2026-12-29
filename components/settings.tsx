@@ -1,38 +1,30 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { saveLang, saveTheme } from "@/app/preferences";
 import { useT } from "@/components/lang";
-import type { Lang } from "@/lib/i18n";
-
-const YEAR = 365 * 24 * 60 * 60;
-const remember = (name: string, value: string) => {
-  document.cookie = `${name}=${value}; path=/; max-age=${YEAR}; samesite=lax`;
-};
 
 /** Tombol tema dan bahasa. */
 export function Settings() {
-  const router = useRouter();
   const t = useT();
   const [pending, startTransition] = useTransition();
+
+  /** Halaman ikut diperbarui begitu cookie tersimpan. Kalau internet putus, pilihannya tidak tersimpan. */
+  const save = (action: () => Promise<void>) => startTransition(() => action().catch(() => {}));
 
   function switchTheme() {
     const root = document.documentElement;
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    remember("tema", root.dataset.theme);
-  }
-
-  function choose(lang: Lang) {
-    remember("bahasa", lang);
-    startTransition(() => router.refresh());
+    const theme = dark ? "light" : "dark";
+    root.dataset.theme = theme;
+    save(() => saveTheme(theme));
   }
 
   return (
     <div className="settings">
       <div className="langs" role="group" aria-label={t("Bahasa")} aria-busy={pending}>
         {(["id", "en"] as const).map((lang) => (
-          <button key={lang} type="button" lang={lang} aria-pressed={t.lang === lang} aria-label={lang === "id" ? "Bahasa Indonesia" : "English"} onClick={() => choose(lang)}>
+          <button key={lang} type="button" lang={lang} aria-pressed={t.lang === lang} aria-label={lang === "id" ? "Bahasa Indonesia" : "English"} onClick={() => save(() => saveLang(lang))}>
             {lang.toUpperCase()}
           </button>
         ))}

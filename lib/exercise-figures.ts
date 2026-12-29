@@ -86,10 +86,10 @@ export const EXERCISE_FIGURES: Record<string, ExerciseFigure> = {
     plank([40, 100], 75, [91, 27], { toe: 0, wall: 93, work: ["trisep"] }),
     plank([40, 100], 65, [91, 27], { toe: 0, wall: 93, elbow: -1, work: ["trisep"], arrows: [go([50, 20], [60, 23])] }),
   ], ["Telapak di dinding setinggi wajah, lengan lurus", "Tekuk siku sampai lengan bawah dekat dinding, lalu dorong"]),
-  "Ekstensi Trisep Meja": figure(["trisep"], [
-    plank([20, 100], 49, [86, 74], { toe: 0, table: [84, 114, 77], work: ["trisep"] }),
-    plank([20, 100], 36, [86, 74], { toe: 0, table: [84, 114, 77], work: ["trisep"], arrows: [go([84, 30], [92, 42])] }),
-  ], ["Tangan di tepi meja, badan dan lengan lurus", "Tekuk siku, kepala turun ke arah tangan, lalu dorong"]),
+  "Ekstensi Trisep Dinding Kaki Mundur": figure(["trisep"], [
+    plank([24, 100], 58, [91, 40], { toe: 0, wall: 93, work: ["trisep"] }),
+    plank([24, 100], 48, [91, 40], { toe: 0, wall: 93, elbow: -1, work: ["trisep"], arrows: [go([54, 20], [66, 27])] }),
+  ], ["Kaki lebih jauh dari dinding, badan dan lengan lurus", "Tekuk siku sampai lengan bawah dekat dinding, lalu dorong"]),
   "Dip Kursi": figure(["trisep", "dada"], [
     pose([48, 77], -4, [34, 78], [78, 100], { chair: CHAIR_LEFT, work: ["trisep"] }),
     pose([52, 92], -4, [34, 78], [78, 100], { chair: CHAIR_LEFT, work: ["trisep"], arrows: [go([70, 56], [70, 72])] }),

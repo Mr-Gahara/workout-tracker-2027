@@ -93,6 +93,7 @@ function Drawing({ frame, box, step, clip }: Props) {
   return (
     <svg viewBox={[left, top, width, height].map((value) => Math.round(value * 10) / 10).join(" ")} aria-hidden="true">
       {board && <rect className="fig-board" x={board[0]} y={top} width={board[1] - board[0]} height={103 - top} />}
+      {frame.top && head && <rect className="fig-mat" x="33" y={top + 2} width="54" height={height - 4} rx="5" />}
       {!frame.top && <path className="fig-floor" d={`M${left + 2} 103H${left + width - 2}`} />}
       {wall && <path className="fig-floor" d={`M${wall + (wall > 60 ? 2 : -2)} ${top}V103`} />}
       {chair && <path className="fig-prop" d={`M${chair[0]} ${chair[2]}H${chair[1]}M${chair[0] + 2} ${chair[2]}V102M${chair[1] - 2} ${chair[2]}V102`} />}

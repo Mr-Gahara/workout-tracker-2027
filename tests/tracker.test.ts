@@ -224,7 +224,7 @@ test("tidak ada gerakan yang butuh meja kokoh atau kembar dalam satu hari", () =
   for (const { exercises } of SESSIONS.flat()) {
     const names = exercises.map(({ name }) => name);
     assert.equal(new Set(names).size, names.length);
-    assert.ok(!names.some((name) => name.startsWith("Row Meja") || name === "Pike Push-up di Kursi"));
+    assert.ok(!names.some((name) => /meja/i.test(name + HOW_TO[name].how) || name === "Pike Push-up di Kursi"));
   }
 });
 

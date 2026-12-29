@@ -29,7 +29,7 @@ const SIDES = {
   kembung: { name: "Ikan kembung", dishes: ["Kembung bakar", "Pepes kembung"], amount: third, ...lean },
   lele: { name: "Ikan lele", dishes: ["Lele goreng", "Mangut lele"], amount: third, ...lean },
   sapi: { name: "Daging sapi", dishes: ["Semur daging", "Tumis daging"], amount: (n, t) => t("{n} potong sedang ({g} g)", { n, g: n * 35 }), ...medium },
-  udang: { name: "Udang", dishes: ["Tumis udang"], amount: (n, t) => t("{amount} ekor sedang", { amount: n * 5 }), ...lean },
+  udang: { name: "Udang", dishes: ["Tumis udang"], amount: (n, t) => t("{n} ekor sedang", { n: n * 5 }), ...lean },
   teri: { name: "Teri kering", dishes: ["Teri balado"], amount: (n, t) => t("{n} sendok makan", { n }), ...lean },
 } satisfies Record<string, Side>;
 type SideId = keyof typeof SIDES;
@@ -100,12 +100,12 @@ export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number, t: T
       const options = (snack || i === 0 ? MORNING : MAIN).filter((id) => id !== sideIds[i]);
       items.push({
         group: t("Lauk"), food: t(snack ? "Telur rebus" : pick(chosen.dishes, seed + i)), amount: chosen.amount(item.side, t),
-        swap: options.map((id) => `${t(SIDES[id].name).toLowerCase()} ${SIDES[id].amount(item.side, t)}`).join(t(", atau ")),
+        swap: options.map((id) => t("{food} {amount}", { food: t(SIDES[id].name).toLowerCase(), amount: SIDES[id].amount(item.side, t) })).join(t(", atau ")),
       });
     }
     if (item.tempe > 0) items.push({ group: t("Lauk nabati"), food: t("Tempe"), amount: t("2 potong sedang (50 g)"), swap: t("2 potong sedang tahu (100 g)") });
     if (item.vegetable > 0) {
-      items.push({ group: t("Sayur"), food: t(pick(VEGETABLES, seed + i * 2)), amount: t("{amount} gelas", { amount: fraction(item.vegetable) }), swap: t("sayur apa saja") });
+      items.push({ group: t("Sayur"), food: t(pick(VEGETABLES, seed + i * 2)), amount: t("{n} gelas", { n: fraction(item.vegetable) }), swap: t("sayur apa saja") });
     }
     if (item.fruit > 0) {
       const fruit = pick(FRUITS, seed + i);
