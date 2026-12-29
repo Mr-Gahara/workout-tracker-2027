@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Bar } from "@/components/bar";
+import { ExerciseGuide, ExerciseThumb, FigureLegend } from "@/components/exercise-guide";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks } from "@/lib/db";
-import { HOW_TO, SESSIONS } from "@/lib/exercises";
+import { SESSIONS } from "@/lib/exercises";
 import { PHASES, daysBetween, formatDate, formatShort, todayWib } from "@/lib/plan";
 import { tally } from "@/lib/stats";
+import { HEAVY_CYCLES, LIGHT_CYCLES, progression } from "@/lib/workout";
 
 type Props = { params: Promise<{ fase: string }> };
 
@@ -20,17 +22,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: `Fase ${(await findPhase(props))?.name ?? ""}` };
 }
 
-function HowTo({ name }: { name: string }) {
-  const { how, easier, harder } = HOW_TO[name];
-  return (
-    <div className="small">
-      <p>{how}</p>
-      <p><strong>Lebih mudah:</strong> {easier}</p>
-      <p><strong>Lebih sulit:</strong> {harder}</p>
-    </div>
-  );
-}
-
 export default async function PhasePage(props: Props) {
   await requireLogin();
   const phase = await findPhase(props);
@@ -41,8 +32,8 @@ export default async function PhasePage(props: Props) {
   const current = today >= phase.start && today <= phase.end;
   const length = daysBetween(phase.start, phase.end) + 1;
   const next = PHASES[phase.number];
-  const lightCycles = phase.cycles.filter(({ number }) => [1, 4, 7, 10, 13].includes(number)).map(({ number }) => number);
-  const heavyCycles = phase.cycles.filter(({ number }) => [3, 6, 9, 13].includes(number)).map(({ number }) => number);
+  const lightCycles = phase.cycles.filter(({ number }) => LIGHT_CYCLES.includes(number)).map(({ number }) => number);
+  const heavyCycles = phase.cycles.filter(({ number }) => HEAVY_CYCLES.includes(number)).map(({ number }) => number);
 
   return (
     <>
@@ -87,37 +78,50 @@ export default async function PhasePage(props: Props) {
       <section className="section">
         <h2>Latihan di fase ini</h2>
         <p className="muted">
-          Angkanya set × jumlah, dari awal sampai akhir fase. Naiknya pelan tiap minggu. Ketuk gerakan untuk melihat caranya.
+          Angkanya set × jumlah, dari awal sampai akhir fase. Naiknya pelan tiap minggu. Ketuk gerakan untuk melihat gambar caranya.
         </p>
+        <FigureLegend />
         <div className="sessions">
-          {SESSIONS[phase.number - 1].map(({ day, weeks, target, exercises, cardio }) => (
-            <article key={day + weeks} className="card section">
-              <div>
-                <h3>{day}: {target}</h3>
-                <p className="small muted">{weeks === "semua minggu" ? "Setiap minggu" : `Hanya ${weeks}`}</p>
-              </div>
-              <div>
-                {exercises.map(({ name, unit, from, to }, i) => (
-                  <details key={name} className="exercise">
-                    <summary>
-                      <span>{i + 1}. {name}</span>
-                      <span className="small muted">{from[0]} × {from[1]} → {to[0]} × {to[1]} {unit}</span>
-                    </summary>
-                    <HowTo name={name} />
-                  </details>
-                ))}
-                {cardio && (
-                  <details className="exercise">
-                    <summary>
-                      <span>Kardio: {cardio[0].toLowerCase()}</span>
-                      <span className="small muted">{cardio[1]} → {cardio[2]} menit</span>
-                    </summary>
-                    <HowTo name={cardio[0]} />
-                  </details>
-                )}
-              </div>
-            </article>
-          ))}
+          {SESSIONS[phase.number - 1].map((session) => {
+            const { day, weeks, target, exercises, cardio } = session;
+            return (
+              <article key={day + weeks} className="card section">
+                <div>
+                  <h3>{day}: {target}</h3>
+                  <p className="small muted">{weeks === "semua minggu" ? "Setiap minggu" : `Hanya ${weeks}`}</p>
+                </div>
+                <div>
+                  {exercises.map(({ name, unit }, i) => {
+                    const { from, to } = progression(phase.number, session, i);
+                    return (
+                      <details key={name} className="exercise">
+                        <summary>
+                          <ExerciseThumb name={name} />
+                          <span>
+                            {i + 1}. {name}
+                            <span className="small muted">{from.sets} × {from.reps} → {to.sets} × {to.reps} {unit}</span>
+                          </span>
+                        </summary>
+                        <ExerciseGuide name={name} />
+                      </details>
+                    );
+                  })}
+                  {cardio && (
+                    <details className="exercise">
+                      <summary>
+                        <ExerciseThumb name={cardio.name} />
+                        <span>
+                          Kardio: {cardio.name.toLowerCase()}
+                          <span className="small muted">{cardio.minutes[0]} → {cardio.minutes[cardio.minutes.length - 1]} menit</span>
+                        </span>
+                      </summary>
+                      <ExerciseGuide name={cardio.name} />
+                    </details>
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
 

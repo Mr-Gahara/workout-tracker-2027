@@ -1,22 +1,7 @@
 // Gambar orang-orangan untuk pemanasan dan pendinginan.
 // Bidang gambar 120 x 110, lantai di y = 100. Setiap bagian badan adalah daftar titik.
 
-type P = [number, number];
-export type Frame = {
-  head: P;
-  /** Bahu ke pinggul. Titik tengah opsional membuat punggung melengkung. */
-  torso: P[];
-  /** Bagian yang dekat dengan mata. */
-  near: P[][];
-  /** Bagian yang lebih jauh, digambar lebih pudar. */
-  far?: P[][];
-  /** Garis dinding pada posisi x ini. */
-  wall?: number;
-  /** Bagian yang terasa tertarik. */
-  stretch?: P[];
-  /** Panah lengkung: mulai, titik kendali, akhir. */
-  arrows?: [P, P, P][];
-};
+import type { Frame, P } from "./pose.ts";
 
 const LEGS_FRONT: P[][] = [[[60, 62], [53, 81], [51, 100]], [[60, 62], [67, 81], [69, 100]]];
 const LEG: P[] = [[60, 62], [60, 81], [59, 100], [66, 100]];
