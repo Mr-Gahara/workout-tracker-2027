@@ -796,7 +796,7 @@ export const EN: Record<string, string> = {
   "Push-up lutut": "Knee push-up",
   "Hari sudah berganti, jadi tidak bisa diisi lagi.": "The day has changed, so it can no longer be filled in.",
   "Tersimpan.": "Saved.",
-  "APP_PASSWORD belum diatur, minimal 12 karakter.": "APP_PASSWORD is not set or is shorter than 12 characters.",
+  "APP_PASSWORD belum diatur, minimal 8 karakter.": "APP_PASSWORD is not set or is shorter than 8 characters.",
   "Terlalu banyak percobaan. Coba lagi 15 menit lagi.": "Too many attempts. Try again in 15 minutes.",
   "Password salah.": "Wrong password.",
   "Tidak ada di jadwal hari ini.": "Not on today's schedule.",

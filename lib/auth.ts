@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 const COOKIE = "sesi";
 const MAX_AGE = 400 * 24 * 60 * 60; // batas terlama yang diizinkan browser
-const MIN_LENGTH = 12;
+const MIN_LENGTH = 8;
 
 /** Password dari environment, atau null kalau belum diatur dengan benar. */
 export function appPassword(): string | null {

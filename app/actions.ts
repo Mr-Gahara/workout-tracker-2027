@@ -30,7 +30,7 @@ async function saved(text = "Tersimpan."): Promise<Result> {
 }
 
 export async function login(_: Result | null, form: FormData): Promise<Result> {
-  if (!appPassword()) return fail("APP_PASSWORD belum diatur, minimal 12 karakter.");
+  if (!appPassword()) return fail("APP_PASSWORD belum diatur, minimal 8 karakter.");
   if ((await db.countLoginFailures()) >= MAX_FAILURES) {
     return fail("Terlalu banyak percobaan. Coba lagi 15 menit lagi.");
   }

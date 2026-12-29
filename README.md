@@ -36,7 +36,7 @@ Siklus 1 mulai 4 Januari 2027. Tanggal 1-3 Januari dan semua rest day hanya menc
 ## Pasang di Vercel (gratis)
 
 1. Di [vercel.com/new](https://vercel.com/new), impor repo ini dengan paket Hobby.
-2. Tambahkan environment variable `APP_PASSWORD`, minimal 12 karakter. Buat yang acak dan jangan dipakai di tempat lain.
+2. Tambahkan environment variable `APP_PASSWORD`, minimal 8 karakter.
 3. Klik Deploy.
 4. Buka tab **Storage** di project, buat database **Neon** dengan paket Free di region Singapore, lalu sambungkan ke project. `DATABASE_URL` terisi otomatis.
 5. Buka tab **Deployments**, lalu **Redeploy** supaya `DATABASE_URL` terbaca.
