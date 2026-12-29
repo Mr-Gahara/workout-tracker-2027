@@ -7,6 +7,7 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 - **Hari ini**: centang otot target, calisthenics, kardio, dan intake sesuai jadwal hari itu, plus catatan singkat.
 - **Kunci otomatis**: mulai 1 Januari 2027, dan hanya hari ini yang bisa diisi. Lewat pukul 00.00 WIB, hari itu terkunci. Yang belum dicentang dihitung bolong.
 - **Target intake**: kalori, protein, karbo, lemak, serat, dan air untuk hari itu.
+- **Pemanasan dan pendinginan**: panduan singkat sesuai otot target hari itu.
 - **Progres**: kalender setahun, streak, persentase, dan hasil per siklus.
 - **Badan**: berat mingguan dengan grafik, panduan menimbang, dan tes awal siklus.
 - **Lainnya**: login dengan password, mode gelap, bisa dipasang di HP, dan unduh data CSV.

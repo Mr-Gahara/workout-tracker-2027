@@ -138,6 +138,12 @@ details > summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 details[open] > summary { margin-bottom: 8px; }
 .steps { padding-left: 1.4em; display: grid; gap: 8px; }
 
+.moves { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px 16px; }
+.moves[open] { padding-bottom: 14px; }
+.moves > summary { padding: 10px 0; }
+.moves > summary .muted { font-weight: 400; }
+.moves > p { margin-top: 12px; }
+
 /* Angka ringkas */
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .figures dt { font-size: 0.9rem; color: var(--ink-2); }

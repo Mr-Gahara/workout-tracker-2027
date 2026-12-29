@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { guideFor } from "../lib/guide.ts";
 import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
 import { CYCLES, END, START, dateRange, dayName, lockTime, mondayOf, planFor, todayWib } from "../lib/plan.ts";
 import { cycleTallies, dayStatus, itemTallies, percent, streaks, type Checks } from "../lib/stats.ts";
@@ -71,6 +72,15 @@ test("membaca angka yang diketik", () => {
   assert.equal(parseCount(""), null);
   assert.equal(parseCount("12"), 12);
   assert.equal(parseCount("1.5"), undefined);
+});
+
+test("semua hari latihan punya pemanasan dan pendinginan", () => {
+  for (const date of dateRange(START, END)) {
+    const plan = planFor(date)!;
+    const guide = guideFor(plan);
+    if (plan.rest) assert.equal(guide, null);
+    else assert.ok(guide && guide.warmup.length >= 5 && guide.cooldown.length >= 3, date);
+  }
 });
 
 test("target intake mengikuti jenis hari", () => {
