@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { guideFor } from "../lib/guide.ts";
 import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
-import { CYCLES, END, START, dateRange, dayName, lockTime, mondayOf, planFor, todayWib } from "../lib/plan.ts";
-import { cycleTallies, dayStatus, itemTallies, percent, streaks, type Checks } from "../lib/stats.ts";
+import { CYCLES, END, PHASES, START, dateRange, dayName, lockTime, mondayOf, planFor, todayWib } from "../lib/plan.ts";
+import { dayStatus, itemTallies, percent, streaks, tally, type Checks } from "../lib/stats.ts";
 
 test("hari berganti tepat 00.00 WIB", () => {
   assert.equal(todayWib(new Date("2026-12-31T16:59:59.999Z")), "2026-12-31");
@@ -55,9 +55,9 @@ test("status, streak, dan persentase", () => {
 
   const intake = itemTallies(checks, today).find((row) => row.item === "intake")!;
   assert.deepEqual([intake.done, intake.total], [4, 5]);
-  const first = cycleTallies(checks, today)[0];
+  const first = tally(checks, CYCLES[0].start, CYCLES[0].end, today);
   assert.deepEqual([first.done, first.total], [6, 8]);
-  assert.equal(percent(cycleTallies(checks, today)[1]), null);
+  assert.equal(percent(tally(checks, CYCLES[1].start, CYCLES[1].end, today)), null);
 });
 
 test("streak tetap benar setelah tahun selesai", () => {
@@ -81,6 +81,17 @@ test("semua hari latihan punya pemanasan dan pendinginan", () => {
     if (plan.rest) assert.equal(guide, null);
     else assert.ok(guide && guide.warmup.length >= 5 && guide.cooldown.length >= 3, date);
   }
+});
+
+test("empat fase menutup semua siklus", () => {
+  assert.deepEqual(PHASES.map(({ name, start, end }) => [name, start, end]), [
+    ["Fondasi", "2027-01-04", "2027-03-28"],
+    ["Bangun otot", "2027-03-29", "2027-06-20"],
+    ["Tambah kuat", "2027-06-21", "2027-09-12"],
+    ["Naik level", "2027-09-13", "2028-01-02"],
+  ]);
+  assert.deepEqual(PHASES.flatMap(({ cycles }) => cycles), CYCLES);
+  for (const phase of PHASES) assert.ok(phase.cycles.every((cycle) => cycle.phase === phase.name));
 });
 
 test("target intake mengikuti jenis hari", () => {

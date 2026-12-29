@@ -21,7 +21,36 @@ export const ITEM_LABEL: Record<ItemId, string> = {
   intake: "Intake",
 };
 
-const PHASES = ["Fondasi", "Bangun otot", "Tambah kuat", "Naik level"];
+const PHASE_INFO = [
+  {
+    name: "Fondasi",
+    cycles: [1, 3],
+    focus: "Membiasakan badan dan merapikan gerakan dasar.",
+    moves: "push-up lutut, squat, row tas ransel, plank",
+    cardio: "jalan cepat",
+  },
+  {
+    name: "Bangun otot",
+    cycles: [4, 6],
+    focus: "Naik ke gerakan penuh dan mulai melatih satu sisi.",
+    moves: "push-up, split squat, row meja lutut tekuk, pike push-up",
+    cardio: "jalan cepat",
+  },
+  {
+    name: "Tambah kuat",
+    cycles: [7, 9],
+    focus: "Gerakan lebih berat dengan tumpuan lebih sulit.",
+    moves: "push-up diamond, bulgarian split squat, row meja kaki lurus",
+    cardio: "jalan-jogging",
+  },
+  {
+    name: "Naik level",
+    cycles: [10, 13],
+    focus: "Gerakan tersulit di plan ini.",
+    moves: "push-up archer, squat satu kaki ke kursi, tahan handstand dinding",
+    cardio: "jogging santai",
+  },
+];
 
 type Workout = { muscles: Muscle[]; cardio: boolean };
 
@@ -92,16 +121,24 @@ export function planFor(date: string): DayPlan | null {
 }
 
 export type Cycle = { number: number; phase: string; start: string; end: string };
+export type Phase = Omit<(typeof PHASE_INFO)[number], "cycles"> & { number: number; cycles: Cycle[]; start: string; end: string };
 
 export const CYCLES: Cycle[] = Array.from({ length: CYCLE_COUNT }, (_, i) => {
   const start = addDays(PLAN_START, i * 28);
   return {
     number: i + 1,
-    phase: PHASES[Math.min(Math.floor(i / 3), PHASES.length - 1)],
+    phase: PHASE_INFO.find(({ cycles }) => i + 1 <= cycles[1])!.name,
     start,
     end: addDays(start, 27),
   };
 });
+
+export const PHASES: Phase[] = PHASE_INFO.map((info, i) => {
+  const cycles = CYCLES.slice(info.cycles[0] - 1, info.cycles[1]);
+  return { ...info, number: i + 1, cycles, start: cycles[0].start, end: cycles[cycles.length - 1].end };
+});
+
+export const isMuscle = (item: ItemId): item is Muscle => (MUSCLES as readonly string[]).includes(item);
 
 const DAY_NAMES = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 export const MONTH_NAMES = [

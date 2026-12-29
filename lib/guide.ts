@@ -1,4 +1,4 @@
-import type { DayPlan, Muscle } from "./plan.ts";
+import { isMuscle, type DayPlan } from "./plan.ts";
 
 export type Move = { name: string; dose: string; how: string };
 export type Guide = { warmup: Move[]; cooldown: Move[] };
@@ -75,10 +75,7 @@ const GUIDES: Record<string, Guide> = {
   },
 };
 
-const NOT_MUSCLE = ["calisthenics", "kardio", "intake"];
-
 /** Panduan sesuai otot target. Rest day tidak punya panduan. */
 export function guideFor(plan: DayPlan): Guide | null {
-  const muscles = plan.items.filter((item): item is Muscle => !NOT_MUSCLE.includes(item));
-  return GUIDES[muscles.join("+")] ?? null;
+  return GUIDES[plan.items.filter(isMuscle).join("+")] ?? null;
 }

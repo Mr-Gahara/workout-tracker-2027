@@ -1,4 +1,4 @@
-import { CYCLES, MUSCLES, START, END, dateRange, planFor, type ItemId } from "./plan.ts";
+import { MUSCLES, START, END, dateRange, planFor, type ItemId } from "./plan.ts";
 
 /** Item yang sudah dicentang, per tanggal. */
 export type Checks = Record<string, ItemId[]>;
@@ -36,7 +36,7 @@ export function streaks(checks: Checks, today: string) {
 }
 
 /** Hari ini baru dihitung untuk item yang sudah dicentang, supaya angkanya tidak turun tiap pagi. */
-function tally(checks: Checks, from: string, to: string, today: string, only?: ItemId): Tally {
+export function tally(checks: Checks, from: string, to: string, today: string, only?: ItemId): Tally {
   const result = { done: 0, total: 0 };
   for (const date of dateRange(from, to < today ? to : today)) {
     for (const item of planFor(date)?.items ?? []) {
@@ -56,6 +56,3 @@ export function itemTallies(checks: Checks, today: string) {
 }
 
 export const overallTally = (checks: Checks, today: string) => tally(checks, START, END, today);
-
-export const cycleTallies = (checks: Checks, today: string) =>
-  CYCLES.map((cycle) => ({ ...cycle, ...tally(checks, cycle.start, cycle.end, today) }));

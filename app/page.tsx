@@ -11,7 +11,7 @@ import { now } from "@/lib/clock";
 import { getChecks, getIntake, getNotes, getTests, getWeights } from "@/lib/db";
 import { guideFor } from "@/lib/guide";
 import { NOTE_MAX, targetFor } from "@/lib/input";
-import { ITEM_LABEL, START, dayName, daysBetween, formatDate, lockTime, mondayOf, planFor, todayWib } from "@/lib/plan";
+import { CYCLES, ITEM_LABEL, START, dayName, daysBetween, formatDate, isMuscle, lockTime, mondayOf, planFor, todayWib } from "@/lib/plan";
 import { streaks } from "@/lib/stats";
 
 export default async function TodayPage() {
@@ -45,7 +45,7 @@ export default async function TodayPage() {
   ]);
   const guide = guideFor(plan);
   const muscles = plan.items
-    .filter((item) => !["calisthenics", "kardio", "intake"].includes(item))
+    .filter(isMuscle)
     .map((item) => ITEM_LABEL[item].toLowerCase())
     .join(", ");
   const cardio = plan.items.includes("kardio");
@@ -59,7 +59,7 @@ export default async function TodayPage() {
         <header className="section">
           <div>
             <p className="muted">
-              {plan.cycle ? `Siklus ${plan.cycle}, minggu ${plan.week}` : "Siklus 1 mulai Senin, 4 Januari"}
+              {plan.cycle ? `${CYCLES[plan.cycle - 1].phase}, siklus ${plan.cycle}, minggu ${plan.week}` : "Siklus 1 mulai Senin, 4 Januari"}
             </p>
             <h1>{dayName(today)}, {formatDate(today)}</h1>
             <Countdown key={today} lockAt={lockTime(today)} serverNow={time.getTime()} />
