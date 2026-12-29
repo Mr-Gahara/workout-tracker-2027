@@ -39,7 +39,6 @@ export function Checklist({ date, items, checked }: Props) {
     });
   }
 
-  const done = items.filter((item) => shown.includes(item)).length;
   return (
     <>
       <ul className="checks">
@@ -65,9 +64,7 @@ export function Checklist({ date, items, checked }: Props) {
           </li>
         ))}
       </ul>
-      <p role="status" className={error ? "error" : undefined}>
-        {error || (done === items.length ? t("Hari ini lengkap.") : t("{done} dari {total} selesai", { done, total: items.length }))}
-      </p>
+      <p role="status" className="error" hidden={!error}>{error}</p>
     </>
   );
 }

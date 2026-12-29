@@ -2,15 +2,18 @@ import Link from "next/link";
 import { Bar } from "@/components/bar";
 import { Calendar } from "@/components/calendar";
 import { Periods } from "@/components/periods";
+import { Tabs } from "@/components/tabs";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks, getIntake, getNotes } from "@/lib/db";
 import { ITEM_LABEL, START, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { itemTallies, monthlyPeriods, overallTally, percent, streaks, weeklyPeriods } from "@/lib/stats";
+import { openTestFirst } from "@/lib/test-week";
 
 export default async function ProgressPage() {
   await requireLogin();
+  await openTestFirst();
   const t = await getT();
   const today = todayWib(now());
   const [checks, notes, intake] = await Promise.all([getChecks(), getNotes(), getIntake()]);
@@ -19,7 +22,9 @@ export default async function ProgressPage() {
 
   return (
     <>
-        <h1>{t("Progres")}</h1>
+      <h1>{t("Progres")}</h1>
+      <Tabs tabs={[
+        { id: "grafik", label: "Grafik", content: <>
         <dl className="figures">
           <div><dt>{t("Streak (hari)")}</dt><dd>{current}</dd></div>
           <div><dt>{t("Terpanjang")}</dt><dd>{best}</dd></div>
@@ -50,10 +55,11 @@ export default async function ProgressPage() {
                 <Bar key={item} label={t(ITEM_LABEL[item])} note={tally.total ? t("{done} dari {total}", { done: tally.done, total: tally.total }) : undefined} tally={tally} />
               ))}
             </ul>
-            <Link className="button plain" href="/rencana">{t("Lihat progres per fase dan siklus")}</Link>
+            <Link className="button plain" href="/rencana?tab=fase">{t("Lihat progres per fase dan siklus")}</Link>
           </section>
         </div>
-
+        </> },
+        { id: "kalender", label: "Kalender", content: <>
         <section className="section">
           <h2>{t("Kalender")}</h2>
           <p className="muted">{t("Ketuk tanggal untuk melihat jadwal, target intake, dan hasilnya.")}</p>
@@ -63,6 +69,8 @@ export default async function ProgressPage() {
         <section className="actions">
           <a className="button plain" href="/unduh" download>{t("Unduh semua data (CSV)")}</a>
         </section>
+        </> },
+      ]} />
     </>
   );
 }

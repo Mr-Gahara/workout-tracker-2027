@@ -8,6 +8,7 @@ import * as db from "@/lib/db";
 import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
 import { inRange, isTestDeadline, isWeighDay, openTest, planFor, todayWib, type ItemId } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
+import { rememberSkip } from "@/lib/test-week";
 
 export type Result = { ok: boolean; message: string };
 
@@ -80,10 +81,15 @@ export async function saveTest(cycle: number, _: Result | null, form: FormData):
     return fail("Isi keempat angkanya. Kalau belum sanggup, isi 0.");
   }
   await db.setTest({ cycle, pushup_knee, pushup, squat, plank });
-  const result = await saved("Hasil tes tersimpan. Perbandingannya ada di atas.");
-  // Popup hilang sesudah tersimpan, jadi hasilnya dibukakan.
-  if (form.has("popup")) redirect("/badan#hasil");
-  return result;
+  revalidatePath("/", "layout");
+  redirect("/badan?tab=tes#hasil");
+}
+
+/** Melewati laman tes untuk sementara. */
+export async function skipTest() {
+  await requireLogin();
+  await rememberSkip();
+  redirect("/");
 }
 
 /** Target intake dan perkiraan berat ditempel sekaligus. Salah satu saja juga boleh. */

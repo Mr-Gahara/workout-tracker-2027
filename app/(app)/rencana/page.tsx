@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bar } from "@/components/bar";
 import { Rich } from "@/components/lang";
+import { Tabs } from "@/components/tabs";
 import type { Translate } from "@/lib/i18n";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { dayStatus, tally, type DayStatus } from "@/lib/stats";
+import { openTestFirst } from "@/lib/test-week";
 
 const STATUS: Record<DayStatus, string> = {
   lengkap: "✓ Lengkap",
@@ -30,6 +32,7 @@ function daySummary(date: string, t: Translate) {
 
 export default async function PlanPage() {
   await requireLogin();
+  await openTestFirst();
   const t = await getT();
   const today = todayWib(now());
   const checks = await getChecks();
@@ -60,6 +63,8 @@ export default async function PlanPage() {
           )}
         </header>
 
+      <Tabs tabs={[
+        { id: "minggu", label: before ? "Minggu pertama" : after ? "Minggu terakhir" : "Minggu ini", content: (
         <section className="section">
           <h2>{t(before ? "Minggu pertama" : after ? "Minggu terakhir" : "Minggu ini")}</h2>
           <ul className="week">
@@ -71,7 +76,8 @@ export default async function PlanPage() {
             ))}
           </ul>
         </section>
-
+        ) },
+        { id: "fase", label: "Empat fase", content: (
         <section className="section">
           <h2>{t("Empat fase")}</h2>
           <p className="muted">{t("Ketuk fase untuk melihat gerakan, target, dan jadwalnya. Persentase dihitung dari centangan yang selesai.")}</p>
@@ -113,6 +119,8 @@ export default async function PlanPage() {
           })}
           </div>
         </section>
+        ) },
+      ]} />
     </>
   );
 }

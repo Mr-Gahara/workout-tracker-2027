@@ -11,6 +11,7 @@ import { PHASES, daysBetween, formatDate, formatShort, todayWib } from "@/lib/pl
 import { getT } from "@/lib/preferences";
 import { tally } from "@/lib/stats";
 import { HEAVY_CYCLES, LIGHT_CYCLES, progression } from "@/lib/workout";
+import { openTestFirst } from "@/lib/test-week";
 
 type Props = { params: Promise<{ fase: string }> };
 
@@ -26,6 +27,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function PhasePage(props: Props) {
   await requireLogin();
+  await openTestFirst();
   const phase = await findPhase(props);
   if (!phase) notFound();
   const t = await getT();
@@ -41,7 +43,7 @@ export default async function PhasePage(props: Props) {
   return (
     <>
       <header className="section">
-        <p><Link href="/rencana">{t("Kembali ke Rencana")}</Link></p>
+        <p><Link href="/rencana?tab=fase">{t("Kembali ke Rencana")}</Link></p>
         <div>
           <p className="muted">{t("Fase {number} dari {total}", { number: phase.number, total: PHASES.length })}</p>
           <h1>{t(phase.name)}</h1>

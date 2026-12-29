@@ -21,6 +21,8 @@ function textsInCode() {
   );
   for (const file of files) {
     const code = readFileSync(file, "utf8");
+    // Label tab dan menu diterjemahkan oleh komponennya.
+    for (const [, label] of code.matchAll(/\blabel: (?:[^,\n]*\? )?"([^"]+)"/g)) found.add(label);
     for (const { index } of code.matchAll(/(?<![\w.$])(?:t|fail|saved|tip)\(/g)) {
       let depth = 0;
       for (let i = code.indexOf("(", index); i < code.length; i++) {

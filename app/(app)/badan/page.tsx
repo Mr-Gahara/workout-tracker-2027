@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Rich } from "@/components/lang";
 import { PlanDataForm } from "@/components/plan-data-form";
-import { TestForm, TestSteps } from "@/components/test-form";
+import { Tabs } from "@/components/tabs";
 import { TestResult } from "@/components/test-result";
 import { WeighForm, WeighSteps } from "@/components/weigh-form";
 import { WeightChart } from "@/components/weight-chart";
@@ -12,11 +13,13 @@ import { estimateAt, estimatePoints } from "@/lib/input";
 import { CYCLES, daysBetween, formatShort, fullDate, isWeighDay, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { TESTS, reviewTest } from "@/lib/review";
+import { openTestFirst } from "@/lib/test-week";
 
 const signed = (value: number, text: string) => (value > 0 ? "+" : value < 0 ? "−" : "") + text;
 
 export default async function BodyPage() {
   await requireLogin();
+  await openTestFirst();
   const t = await getT();
   const kg = (value: number) => decimal(value.toFixed(1), t);
   const today = todayWib(now());
@@ -38,6 +41,8 @@ export default async function BodyPage() {
     <>
       <h1>{t("Badan")}</h1>
 
+      <Tabs tabs={[
+        { id: "berat", label: "Berat", content: (
       <div className="cols">
         <section className="section">
           <h2>{t("Timbang mingguan")}</h2>
@@ -93,8 +98,9 @@ export default async function BodyPage() {
           )}
         </section>
       </div>
-
-      <section className="section" id="tes">
+        ) },
+        { id: "tes", label: "Tes", content: (
+      <section className="section">
         <h2>{t("Tes awal siklus")}</h2>
         {lastTest && (
           <TestResult cycle={lastTest.cycle} review={reviewTest(lastTest.cycle, { tests, checks, weights, estimate, today })} />
@@ -118,8 +124,11 @@ export default async function BodyPage() {
                 </p>
               )
             )}
+            <Link className="button" href="/tes">
+              {testCycle ? t(thisTest ? "Ubah hasil siklus {cycle}" : "Isi tes siklus {cycle}", { cycle: testCycle }) : t("Lihat cara tesnya")}
+            </Link>
             <p className="muted">
-              {t("Pengingatnya muncul sendiri tiap kamu membuka web. Senin sampai Sabtu masih bisa ditunda. Di hari Minggu web dikunci sampai tesnya diisi, dan sesudah Minggu itu tesnya dianggap terlewat.")}
+              {t("Laman tes terbuka sendiri di minggu pertama siklus. Senin sampai Sabtu masih bisa dilewati. Di hari Minggu harus diisi dulu, dan sesudah Minggu itu tesnya dianggap terlewat.")}
             </p>
             <details>
               <summary>{t("Lihat jadwal {count} tes", { count: CYCLES.length })}</summary>
@@ -138,21 +147,8 @@ export default async function BodyPage() {
             <p>
               {t("Mengukur apakah badanmu makin kuat. Tes yang sama diulang tiap 4 minggu lalu dibandingkan. Hasilnya juga membantu memilih versi gerakan yang pas.")}
             </p>
-            <h3>{t("Cara melakukannya")}</h3>
-            <TestSteps />
           </div>
           <div className="section">
-            {testCycle ? (
-              <>
-                <h3>{t("Isi hasil siklus {cycle}", { cycle: testCycle })}</h3>
-                <p className="muted">{t("Bisa diubah sampai {date}. Sesudah itu terkunci.", { date: fullDate(testDeadline(testCycle), t) })}</p>
-                <TestForm key={testCycle} cycle={testCycle} test={thisTest} />
-              </>
-            ) : (
-              <p className="muted">
-                {t(nextTest ? "Formulirnya dibuka di minggu pertama tiap siklus." : "Semua tes sudah selesai.")}
-              </p>
-            )}
             {tests.length > 0 && (
               <>
                 <h3>{t("Hasil semua siklus")}</h3>
@@ -186,8 +182,9 @@ export default async function BodyPage() {
           </div>
         </div>
       </section>
-
-      <section className="section" id="data-plan">
+        ) },
+        { id: "data", label: "Data plan", content: (
+      <section className="section">
         <h2>{t("Data plan")}</h2>
         <div className="cols">
           <div className="section">
@@ -195,7 +192,7 @@ export default async function BodyPage() {
             <p>{t("Mengisi angka pribadi dari plan-mu ke web ini. Dipakai di dua tempat:")}</p>
             <ul className="steps">
               <li>
-                <Rich text={t(intake ? "**Target intake** di tab Hari ini: sudah masuk." : "**Target intake** di tab Hari ini: belum masuk.")} />
+                <Rich text={t(intake ? "**Target intake** di Hari ini, tab Makan: sudah masuk." : "**Target intake** di Hari ini, tab Makan: belum masuk.")} />
               </li>
               <li>
                 <Rich text={t(estimate ? "**Garis perkiraan** di grafik berat: sudah masuk." : "**Garis perkiraan** di grafik berat: belum masuk.")} />
@@ -224,6 +221,8 @@ export default async function BodyPage() {
           </div>
         </div>
       </section>
+        ) },
+      ]} />
     </>
   );
 }
