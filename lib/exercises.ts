@@ -566,9 +566,9 @@ export const HOW_TO: Record<string, { muscle?: Muscle; how: string; easier: stri
   },
   "Angkat Samping Botol": {
     muscle: "bahu",
-    how: "Berdiri, pegang satu botol air berisi di tiap tangan. Angkat kedua tangan ke samping sampai setinggi bahu, siku sedikit ditekuk, lalu turun pelan.",
-    easier: "botol lebih kecil atau setengah isi",
-    harder: "botol 1,5 liter penuh",
+    how: "Berdiri, pegang satu botol air di tiap tangan. Pakai dua botol yang ukurannya sama, mulai dari 600 ml diisi penuh. Angkat kedua tangan ke samping sampai setinggi bahu, siku sedikit ditekuk, lalu turun pelan. Kalau badan ikut mengayun, botolnya terlalu berat.",
+    easier: "botol 600 ml diisi setengah",
+    harder: "botol 1 liter penuh, lalu 1,5 liter penuh kalau sudah ringan",
   },
   "Pike Push-up": {
     muscle: "bahu",
