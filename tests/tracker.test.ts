@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
+import { FIGURES } from "../lib/figures.ts";
+import { equivalents, sampleDay } from "../lib/food.ts";
 import { guideFor } from "../lib/guide.ts";
 import { estimateAt, parseCount, parseEstimate, parseIntake, parseWeight, targetFor } from "../lib/input.ts";
-import { CYCLES, END, PHASES, START, dateRange, dayName, lockTime, mondayOf, planFor, todayWib } from "../lib/plan.ts";
-import { dayStatus, itemTallies, percent, streaks, tally, type Checks } from "../lib/stats.ts";
+import { CYCLES, END, PHASES, START, dateRange, dayName, isWeighDay, lockTime, mondayOf, nextWeighDay, planFor, todayWib } from "../lib/plan.ts";
+import { dayStatus, itemTallies, monthlyPeriods, percent, streaks, tally, weeklyPeriods, type Checks } from "../lib/stats.ts";
 
 test("hari berganti tepat 00.00 WIB", () => {
   assert.equal(todayWib(new Date("2026-12-31T16:59:59.999Z")), "2026-12-31");
@@ -80,6 +83,9 @@ test("semua hari latihan punya pemanasan dan pendinginan", () => {
     const guide = guideFor(plan);
     if (plan.rest) assert.equal(guide, null);
     else assert.ok(guide && guide.warmup.length >= 5 && guide.cooldown.length >= 3, date);
+    for (const { name } of [...(guide?.warmup ?? []), ...(guide?.cooldown ?? [])]) {
+      assert.ok(FIGURES[name]?.length, `belum ada gambar: ${name}`);
+    }
   }
 });
 
@@ -120,4 +126,48 @@ test("membaca perkiraan berat yang ditempel", () => {
   assert.equal(estimateAt(estimate, END), 73);
   assert.equal(estimateAt(estimate, START), null);
   assert.equal(parseEstimate(lines.join("\n")), null);
+});
+
+test("timbang badan setiap Minggu", () => {
+  assert.equal(isWeighDay("2027-01-03"), true);
+  assert.equal(isWeighDay("2027-01-04"), false);
+  assert.equal(isWeighDay("2026-12-27"), false);
+  assert.equal(nextWeighDay("2026-12-29"), "2027-01-03");
+  assert.equal(nextWeighDay("2027-01-03"), "2027-01-03");
+  assert.equal(nextWeighDay("2027-01-04"), "2027-01-10");
+  assert.equal(nextWeighDay("2028-01-03"), null);
+});
+
+test("ringkasan mingguan dan bulanan", () => {
+  const checks: Checks = { "2027-01-01": ["intake"], "2027-01-04": ["lengan", "calisthenics", "kardio", "intake"], "2027-01-05": ["dada"] };
+  const weeks = weeklyPeriods(checks, "2027-01-06");
+  assert.deepEqual(weeks.map(({ from, to }) => [from, to]), [["2027-01-01", "2027-01-03"], ["2027-01-04", "2027-01-10"]]);
+  assert.deepEqual(weeks[0].overall, { done: 1, total: 3 });
+  assert.deepEqual(weeks[1].days, { lengkap: 1, sebagian: 1, bolong: 0 });
+  assert.deepEqual(weeks[1].parts[0].tally, { done: 2, total: 2 });
+  assert.equal(weeklyPeriods(checks, "2030-01-01").length, 53);
+  const months = monthlyPeriods(checks, "2030-01-01");
+  assert.equal(months.length, 13);
+  assert.deepEqual([months[1].from, months[1].to], ["2027-02-01", "2027-02-28"]);
+  assert.equal(months[12].to, END);
+});
+
+test("setara makanan dan contoh sehari", () => {
+  const target = [3000, 140, 420, 80, 30, 3];
+  const [, protein, carbs, , , water] = equivalents(target);
+  assert.deepEqual(protein.equals, ["20 potong ayam (800 g)", "20 butir telur", "47 potong tempe (1170 g)"]);
+  assert.match(carbs.equals[0], /^1050 g nasi/);
+  assert.match(water.equals[0], /^12 gelas/);
+  const day = sampleDay(target);
+  for (const [got, want, slack] of [[day.kcal, 3000, 150], [day.protein, 140, 5], [day.carbs, 420, 11], [day.fat, 80, 3]]) {
+    assert.ok(Math.abs(got - want) <= slack, `${got} jauh dari ${want}`);
+  }
+});
+
+test("detail fase lengkap", () => {
+  assert.equal(SESSIONS.length, PHASES.length);
+  for (const session of SESSIONS.flat()) {
+    for (const { name } of session.exercises) assert.ok(HOW_TO[name], name);
+    if (session.cardio) assert.ok(HOW_TO[session.cardio[0]]);
+  }
 });

@@ -6,7 +6,7 @@ import { isLoggedIn } from "@/lib/auth";
 export default async function LoginPage() {
   if (await isLoggedIn()) redirect("/");
   return (
-    <main className="page">
+    <main className="page login">
       <h1>Workout 2027</h1>
       <SaveForm action={login} button="Masuk">
         <label className="field">

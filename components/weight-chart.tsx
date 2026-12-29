@@ -115,7 +115,7 @@ export function WeightChart({ weights, estimate, today }: Props) {
           >
             <strong>{kg(picked.kg)} kg</strong>
             <span className="muted">
-              Minggu {formatShort(picked.date)}
+              Minggu, {formatShort(picked.date)}
               {picked.target !== null && <><br />Perkiraan {kg(picked.target)} kg</>}
             </span>
           </div>

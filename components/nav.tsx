@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const TABS = [
   { href: "/", label: "Hari ini" },
@@ -7,14 +10,19 @@ const TABS = [
   { href: "/badan", label: "Badan" },
 ];
 
-export function Nav({ current }: { current: string }) {
+export function Nav() {
+  const path = usePathname();
   return (
     <nav className="nav" aria-label="Halaman">
-      {TABS.map(({ href, label }) => (
-        <Link key={href} href={href} aria-current={href === current ? "page" : undefined}>
-          {label}
-        </Link>
-      ))}
+      <strong className="nav-title">Workout 2027</strong>
+      {TABS.map(({ href, label }) => {
+        const active = href === "/" ? path === "/" : path.startsWith(href);
+        return (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

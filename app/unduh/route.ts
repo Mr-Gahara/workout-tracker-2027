@@ -22,7 +22,7 @@ export async function GET() {
     }
     if (notes[date]) rows.push([date, "catatan", "Catatan", notes[date]]);
   }
-  for (const { week, kg } of weights) rows.push([week, "berat", "Berat minggu ini (kg)", kg]);
+  for (const { date, kg } of weights) rows.push([date, "berat", "Berat badan (kg)", kg]);
   for (const { cycle, ...test } of tests) {
     for (const [name, value] of Object.entries(test)) {
       if (value !== null) rows.push([`siklus ${cycle}`, "tes", name, value]);

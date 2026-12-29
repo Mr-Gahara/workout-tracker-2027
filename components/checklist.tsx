@@ -8,7 +8,7 @@ import { ITEM_LABEL, type ItemId } from "@/lib/plan";
 const HINT: Partial<Record<ItemId, string>> = {
   calisthenics: "Latihan hari ini selesai",
   kardio: "Sesudah latihan otot",
-  intake: "Target di bawah tercapai",
+  intake: "Target makan hari ini tercapai",
 };
 
 type Props = { date: string; items: ItemId[]; checked: ItemId[] };

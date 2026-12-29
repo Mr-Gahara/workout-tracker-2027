@@ -14,7 +14,7 @@ const SCHEMA = `
     PRIMARY KEY (date, item)
   );
   CREATE TABLE IF NOT EXISTS notes (date date PRIMARY KEY, body text NOT NULL);
-  CREATE TABLE IF NOT EXISTS weights (week date PRIMARY KEY, kg numeric(5, 2) NOT NULL);
+  CREATE TABLE IF NOT EXISTS weigh_ins (date date PRIMARY KEY, kg numeric(5, 2) NOT NULL);
   CREATE TABLE IF NOT EXISTS tests (
     cycle int PRIMARY KEY,
     pushup_knee int,
@@ -74,15 +74,19 @@ export async function setNote(date: string, body: string) {
   );
 }
 
-export type Weight = { week: string; kg: number };
+export type Weight = { date: string; kg: number };
 
 export const getWeights = () =>
-  query<Weight>("SELECT week::text, kg::float8 AS kg FROM weights ORDER BY week");
+  query<Weight>("SELECT date::text, kg::float8 AS kg FROM weigh_ins ORDER BY date");
 
-export async function setWeight(week: string, kg: number) {
+export async function hasWeight(date: string): Promise<boolean> {
+  return (await query("SELECT 1 FROM weigh_ins WHERE date = $1", [date])).length > 0;
+}
+
+export async function setWeight(date: string, kg: number) {
   await query(
-    "INSERT INTO weights (week, kg) VALUES ($1, $2) ON CONFLICT (week) DO UPDATE SET kg = EXCLUDED.kg",
-    [week, kg],
+    "INSERT INTO weigh_ins (date, kg) VALUES ($1, $2) ON CONFLICT (date) DO UPDATE SET kg = EXCLUDED.kg",
+    [date, kg],
   );
 }
 

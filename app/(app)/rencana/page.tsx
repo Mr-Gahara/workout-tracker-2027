@@ -1,5 +1,5 @@
+import Link from "next/link";
 import { Bar } from "@/components/bar";
-import { Nav } from "@/components/nav";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks } from "@/lib/db";
@@ -40,7 +40,6 @@ export default async function PlanPage() {
 
   return (
     <>
-      <main className="page">
         <header className="section">
           <h1>Rencana</h1>
           {before && <p>Fase pertama, Fondasi, mulai Senin, {formatDate(PLAN_START)}.</p>}
@@ -67,12 +66,13 @@ export default async function PlanPage() {
 
         <section className="section">
           <h2>Empat fase</h2>
-          <p className="muted">Persentase dihitung dari semua centangan yang selesai.</p>
+          <p className="muted">Ketuk fase untuk melihat gerakan, target, dan jadwalnya. Persentase dihitung dari centangan yang selesai.</p>
+          <div className="phases">
           {PHASES.map((item) => {
             const current = today >= item.start && today <= item.end;
             const status = current ? "Sedang berjalan" : today > item.end ? "Selesai" : `Mulai ${formatShort(item.start)}`;
             return (
-              <article key={item.name} className="phase" aria-current={current ? "step" : undefined}>
+              <Link key={item.name} href={`/rencana/${item.slug}`} className="phase" aria-current={current ? "step" : undefined}>
                 <div>
                   <div className="bar-head">
                     <h3>{item.number}. {item.name}</h3>
@@ -81,7 +81,6 @@ export default async function PlanPage() {
                   <p className="small muted">{formatDate(item.start)} – {formatDate(item.end)}</p>
                 </div>
                 <p>{item.focus}</p>
-                <p className="small">Contoh gerakan: {item.moves}. Kardio: {item.cardio}.</p>
                 {today >= item.start && (
                   <ul className="bars">
                     <Bar label="Seluruh fase" tally={tally(checks, item.start, item.end, today)} />
@@ -100,12 +99,12 @@ export default async function PlanPage() {
                     {item.cycles.filter(({ start }) => start > today).map(({ number, start }) => `Siklus ${number} mulai ${formatShort(start)}`).join(", ")}
                   </p>
                 )}
-              </article>
+                <span className="phase-more">Lihat detail fase {item.name}</span>
+              </Link>
             );
           })}
+          </div>
         </section>
-      </main>
-      <Nav current="/rencana" />
     </>
   );
 }

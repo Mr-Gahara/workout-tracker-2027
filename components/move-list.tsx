@@ -1,16 +1,22 @@
+import { Figure } from "@/components/figure";
 import type { Move } from "@/lib/guide";
 
-type Props = { title: string; duration: string; moves: Move[]; children: React.ReactNode };
+type Props = { title: string; duration: string; moves: Move[]; legend: string; children: React.ReactNode };
 
-export function MoveList({ title, duration, moves, children }: Props) {
+export function MoveList({ title, duration, moves, legend, children }: Props) {
   return (
     <details className="moves">
-      <summary>{title} <span className="muted">{duration}</span></summary>
-      <ol className="steps">
-        {moves.map(({ name, dose, how }) => (
+      <summary>{title} <span className="muted">{duration}, dengan gambar</span></summary>
+      <p className="small muted">{legend}</p>
+      <ol>
+        {moves.map(({ name, dose, how }, i) => (
           <li key={name}>
-            <strong>{name}</strong>, {dose}
-            <p className="small muted">{how}</p>
+            <Figure name={name} />
+            <div>
+              <strong>{i + 1}. {name}</strong>
+              <p>{dose}</p>
+              <p className="small muted">{how}</p>
+            </div>
           </li>
         ))}
       </ol>

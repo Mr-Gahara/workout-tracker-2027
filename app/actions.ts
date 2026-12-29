@@ -6,7 +6,7 @@ import { appPassword, endSession, passwordMatches, requireLogin, startSession } 
 import { now } from "@/lib/clock";
 import * as db from "@/lib/db";
 import { NOTE_MAX, parseCount, parseEstimate, parseIntake, parseWeight } from "@/lib/input";
-import { inRange, mondayOf, planFor, todayWib, type ItemId } from "@/lib/plan";
+import { inRange, isWeighDay, planFor, todayWib, type ItemId } from "@/lib/plan";
 
 export type Result = { ok: boolean; message: string };
 
@@ -43,6 +43,7 @@ export async function toggleItem(date: string, item: ItemId, checked: boolean): 
   const today = todayWib(now());
   if (date !== today) return DAY_CLOSED;
   if (!planFor(today)?.items.includes(item)) return fail("Tidak ada di jadwal hari ini.");
+  if (isWeighDay(today) && !(await db.hasWeight(today))) return fail("Isi berat badan dulu.");
   await db.setCheck(today, item, checked === true);
   return saved();
 }
@@ -57,13 +58,13 @@ export async function saveNote(date: string, _: Result | null, form: FormData): 
   return saved("Catatan tersimpan.");
 }
 
-export async function saveWeight(week: string, _: Result | null, form: FormData): Promise<Result> {
+export async function saveWeight(date: string, _: Result | null, form: FormData): Promise<Result> {
   await requireLogin();
   const today = todayWib(now());
-  if (!inRange(today) || week !== mondayOf(today)) return fail("Minggu sudah berganti. Muat ulang halaman.");
+  if (date !== today || !isWeighDay(today)) return fail("Berat hanya bisa diisi di hari Minggu.");
   const kg = parseWeight(String(form.get("kg") ?? ""));
   if (kg === null) return fail("Isi angka dalam kg, misalnya 60,5.");
-  await db.setWeight(week, kg);
+  await db.setWeight(today, kg);
   return saved("Berat tersimpan.");
 }
 

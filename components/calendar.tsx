@@ -90,7 +90,6 @@ function Detail({ date, status, checked, note, intake, onMove }: DetailProps) {
           <strong>{dayName(date)}, {formatDate(date)}</strong>
           <p className="small muted">{STATUS_LABEL[status]}{plan.rest && ", rest day"}</p>
         </div>
-        <button className="button plain compact" onClick={() => onMove(null)}>Tutup</button>
       </div>
       <ul>
         {plan.items.map((item) => (
@@ -107,10 +106,11 @@ function Detail({ date, status, checked, note, intake, onMove }: DetailProps) {
         </p>
       )}
       {note && <p className="note">{note}</p>}
-      <div className="actions">
-        <button className="button plain compact" disabled={date === START} onClick={() => onMove(addDays(date, -1))}>Sebelumnya</button>
-        <button className="button plain compact" disabled={date === END} onClick={() => onMove(addDays(date, 1))}>Berikutnya</button>
+      <div className="pair">
+        <button className="button plain" disabled={date === START} onClick={() => onMove(addDays(date, -1))}>Sebelumnya</button>
+        <button className="button plain" disabled={date === END} onClick={() => onMove(addDays(date, 1))}>Berikutnya</button>
       </div>
+      <button className="button plain" onClick={() => onMove(null)}>Tutup</button>
     </div>
   );
 }

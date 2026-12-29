@@ -26,29 +26,21 @@ const PHASE_INFO = [
     name: "Fondasi",
     cycles: [1, 3],
     focus: "Membiasakan badan dan merapikan gerakan dasar.",
-    moves: "push-up lutut, squat, row tas ransel, plank",
-    cardio: "jalan cepat",
   },
   {
     name: "Bangun otot",
     cycles: [4, 6],
     focus: "Naik ke gerakan penuh dan mulai melatih satu sisi.",
-    moves: "push-up, split squat, row meja lutut tekuk, pike push-up",
-    cardio: "jalan cepat",
   },
   {
     name: "Tambah kuat",
     cycles: [7, 9],
     focus: "Gerakan lebih berat dengan tumpuan lebih sulit.",
-    moves: "push-up diamond, bulgarian split squat, row meja kaki lurus",
-    cardio: "jalan-jogging",
   },
   {
     name: "Naik level",
     cycles: [10, 13],
     focus: "Gerakan tersulit di plan ini.",
-    moves: "push-up archer, squat satu kaki ke kursi, tahan handstand dinding",
-    cardio: "jogging santai",
   },
 ];
 
@@ -83,6 +75,14 @@ export const daysBetween = (from: string, to: string) => toNumber(to) - toNumber
 /** 0 = Senin, 6 = Minggu. */
 export const weekday = (date: string) => (((toNumber(date) + 3) % 7) + 7) % 7;
 export const mondayOf = (date: string) => addDays(date, -weekday(date));
+
+/** Timbang badan dijadwalkan setiap Minggu. */
+export const isWeighDay = (date: string) => inRange(date) && weekday(date) === 6;
+export function nextWeighDay(date: string): string | null {
+  const from = date < START ? START : date;
+  const sunday = addDays(from, 6 - weekday(from));
+  return sunday <= END ? sunday : null;
+}
 
 /** Tanggal hari ini di WIB. */
 export const todayWib = (now: Date) => new Date(now.getTime() + WIB_MS).toISOString().slice(0, 10);
@@ -121,7 +121,7 @@ export function planFor(date: string): DayPlan | null {
 }
 
 export type Cycle = { number: number; phase: string; start: string; end: string };
-export type Phase = Omit<(typeof PHASE_INFO)[number], "cycles"> & { number: number; cycles: Cycle[]; start: string; end: string };
+export type Phase = Omit<(typeof PHASE_INFO)[number], "cycles"> & { slug: string; number: number; cycles: Cycle[]; start: string; end: string };
 
 export const CYCLES: Cycle[] = Array.from({ length: CYCLE_COUNT }, (_, i) => {
   const start = addDays(PLAN_START, i * 28);
@@ -135,7 +135,7 @@ export const CYCLES: Cycle[] = Array.from({ length: CYCLE_COUNT }, (_, i) => {
 
 export const PHASES: Phase[] = PHASE_INFO.map((info, i) => {
   const cycles = CYCLES.slice(info.cycles[0] - 1, info.cycles[1]);
-  return { ...info, number: i + 1, cycles, start: cycles[0].start, end: cycles[cycles.length - 1].end };
+  return { ...info, slug: info.name.toLowerCase().replace(" ", "-"), number: i + 1, cycles, start: cycles[0].start, end: cycles[cycles.length - 1].end };
 });
 
 export const isMuscle = (item: ItemId): item is Muscle => (MUSCLES as readonly string[]).includes(item);

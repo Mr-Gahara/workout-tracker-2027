@@ -6,12 +6,13 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 
 - **Hari ini**: centang otot target, calisthenics, kardio, dan intake sesuai jadwal hari itu, plus catatan singkat.
 - **Kunci otomatis**: mulai 1 Januari 2027, dan hanya hari ini yang bisa diisi. Lewat pukul 00.00 WIB, hari itu terkunci. Yang belum dicentang dihitung bolong.
-- **Target intake**: kalori, protein, karbo, lemak, serat, dan air untuk hari itu.
-- **Pemanasan dan pendinginan**: panduan singkat sesuai otot target hari itu.
-- **Rencana**: jadwal minggu ini dan progres empat fase, dari Fondasi sampai Naik level.
-- **Progres**: kalender setahun, streak, dan persentase.
-- **Badan**: berat mingguan dengan grafik, panduan menimbang, dan tes awal siklus.
-- **Lainnya**: login dengan password, mode gelap, bisa dipasang di HP, dan unduh data CSV.
+- **Target intake**: kalori, protein, karbo, lemak, serat, dan air untuk hari itu, lengkap dengan setaranya dalam nasi, ayam, telur, tempe, dan contoh menu sehari.
+- **Pemanasan dan pendinginan**: panduan bergambar sesuai otot target hari itu.
+- **Rencana**: jadwal minggu ini dan progres empat fase, dari Fondasi sampai Naik level. Setiap fase bisa dibuka untuk melihat gerakan, set, dan jadwalnya.
+- **Progres**: grafik mingguan dan bulanan, kalender setahun, streak, dan persentase.
+- **Timbang tiap Minggu**: di hari Minggu, web meminta berat badan dulu lewat popup sebelum bisa dipakai. Minggu yang terlewat tidak bisa diisi belakangan.
+- **Badan**: grafik berat, panduan menimbang, dan tes awal siklus.
+- **Lainnya**: login dengan password, mode gelap, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
 
 ## Jadwal
 
@@ -38,6 +39,8 @@ Siklus 1 mulai 4 Januari 2027. Tanggal 1-3 Januari dan semua rest day hanya menc
 Tabel database dibuat sendiri saat web pertama kali dibuka.
 
 Target intake dan perkiraan berat tidak ada di repo ini. Masukkan sekali lewat halaman **Badan**, bagian **Data plan**. Datanya hanya tersimpan di database.
+
+Takaran makanan memakai tabel Pedoman Gizi Seimbang ([Permenkes No. 41 Tahun 2014](https://peraturan.go.id/files/bn1110-2014.pdf)), kecuali serat dan ukuran piring yang berupa perkiraan.
 
 Untuk memasang di HP, buka webnya lalu pilih "Tambahkan ke layar utama" di menu browser.
 

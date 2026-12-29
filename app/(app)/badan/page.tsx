@@ -1,78 +1,64 @@
-import { savePlanData, saveTest, saveWeight } from "@/app/actions";
-import { Nav } from "@/components/nav";
+import Link from "next/link";
+import { saveTest } from "@/app/actions";
+import { PlanDataForm } from "@/components/plan-data-form";
 import { SaveForm } from "@/components/save-form";
+import { WeighForm, WeighSteps } from "@/components/weigh-form";
 import { WeightChart } from "@/components/weight-chart";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getEstimate, getIntake, getTests, getWeights, type CycleTest } from "@/lib/db";
 import { estimateAt, estimatePoints } from "@/lib/input";
-import { START, addDays, formatShort, inRange, mondayOf, planFor, todayWib } from "@/lib/plan";
+import { CYCLES, PLAN_START, formatDate, formatShort, isWeighDay, nextWeighDay, planFor, todayWib } from "@/lib/plan";
 
-const TESTS: { name: Exclude<keyof CycleTest, "cycle">; label: string }[] = [
-  { name: "pushup_knee", label: "Push-up lutut" },
-  { name: "pushup", label: "Push-up" },
-  { name: "squat", label: "Squat" },
-  { name: "plank", label: "Plank (detik)" },
+const TESTS: { name: Exclude<keyof CycleTest, "cycle">; label: string; unit: string }[] = [
+  { name: "pushup_knee", label: "Push-up lutut", unit: "kali" },
+  { name: "pushup", label: "Push-up", unit: "kali" },
+  { name: "squat", label: "Squat", unit: "kali" },
+  { name: "plank", label: "Plank", unit: "detik" },
 ];
 
 const kg = (value: number) => value.toFixed(1).replace(".", ",");
-const signed = (value: number) => (value > 0 ? "+" : value < 0 ? "−" : "") + kg(Math.abs(value));
+const signed = (value: number, text: string) => (value > 0 ? "+" : value < 0 ? "−" : "") + text;
 
 export default async function BodyPage() {
   await requireLogin();
   const today = todayWib(now());
-  const open = inRange(today);
-  const week = mondayOf(today);
   const cycle = planFor(today)?.cycle ?? null;
-  const [weights, tests, estimate, intake] = await Promise.all([
-    getWeights(), getTests(), getEstimate(), getIntake(),
-  ]);
-  const thisWeek = weights.find((row) => row.week === week);
+  const [weights, tests, estimate, intake] = await Promise.all([getWeights(), getTests(), getEstimate(), getIntake()]);
+  const weighToday = isWeighDay(today);
+  const nextWeigh = nextWeighDay(today);
   const thisTest = tests.find((row) => row.cycle === cycle);
   const rows = weights.map((row, i) => ({
-    date: row.week,
-    kg: row.kg,
-    target: estimate && estimateAt(estimate, row.week),
+    ...row,
+    target: estimate && estimateAt(estimate, row.date),
     change: i > 0 ? row.kg - weights[i - 1].kg : null,
   }));
 
   return (
     <>
-      <main className="page">
-        <h1>Badan</h1>
+      <h1>Badan</h1>
 
+      <div className="cols">
         <section className="section">
-          <h2>Berat minggu ini</h2>
-          {open ? (
+          <h2>Timbang mingguan</h2>
+          {weighToday ? (
             <>
-              <p className="muted">
-                {formatShort(week)} – {formatShort(addDays(week, 6))}. Bisa diubah sampai Minggu pukul 24.00 WIB.
-              </p>
-              <SaveForm key={week} action={saveWeight.bind(null, week)} button="Simpan berat">
-                <label className="field">
-                  Berat badan (kg)
-                  <input name="kg" inputMode="decimal" placeholder="contoh: 60,5" autoComplete="off" required defaultValue={thisWeek ? String(thisWeek.kg).replace(".", ",") : ""} />
-                </label>
-              </SaveForm>
+              <p>Hari ini jadwal timbang. Angkanya bisa diubah sampai pukul 24.00 WIB.</p>
+              <WeighForm key={today} date={today} kg={weights.find((row) => row.date === today)?.kg} />
             </>
-          ) : (
-            <p>{today < START ? "Bisa diisi mulai 1 Januari 2027." : "Pencatatan 2027 sudah selesai."}</p>
-          )}
-          <details>
-            <summary>Cara menimbang supaya angkanya akurat</summary>
-            <ol className="steps">
-              <li>Timbang pagi setelah bangun dan buang air, sebelum makan, minum, atau latihan.</li>
-              <li>Taruh timbangan di lantai keras dan rata, bukan di karpet. Pastikan angkanya 0 sebelum dinaiki.</li>
-              <li>Lepas sepatu, kosongkan kantong, dan pakai baju tipis yang sama setiap kali.</li>
-              <li>Berdiri tegak dan diam, berat terbagi rata di dua kaki, sampai angkanya berhenti.</li>
-              <li>Turun, lalu timbang sekali lagi. Kalau angkanya beda jauh, pindahkan timbangan ke tempat yang lebih rata.</li>
-              <li>Ulangi di 2 atau 3 pagi berbeda dalam seminggu, lalu isi rata-ratanya di sini.</li>
-              <li>Selalu pakai timbangan yang sama.</li>
-            </ol>
-            <p className="muted" style={{ marginTop: 12 }}>
-              Berat bisa naik turun dari hari ke hari karena air dan makanan. Lihat arahnya selama beberapa minggu, bukan satu angka.
+          ) : nextWeigh ? (
+            <p>
+              Jadwalnya setiap Minggu. Berikutnya <strong>Minggu, {formatDate(nextWeigh)}</strong>.
+              Formulirnya muncul sendiri saat kamu membuka web di hari itu, dan harus diisi dulu.
             </p>
-          </details>
+          ) : (
+            <p>Pencatatan 2027 sudah selesai.</p>
+          )}
+          <h3>Cara menimbang</h3>
+          <WeighSteps />
+          <p className="muted">
+            Berat bisa naik turun karena air dan makanan. Lihat arahnya selama beberapa minggu, bukan satu angka.
+          </p>
         </section>
 
         <section className="section">
@@ -86,13 +72,13 @@ export default async function BodyPage() {
                 <summary>Lihat semua angka</summary>
                 <div className="scroll">
                   <table>
-                    <thead><tr><th>Minggu mulai</th><th>Berat</th><th>Berubah</th>{estimate && <th>Perkiraan</th>}</tr></thead>
+                    <thead><tr><th>Tanggal</th><th>Berat</th><th>Berubah</th>{estimate && <th>Perkiraan</th>}</tr></thead>
                     <tbody>
                       {rows.toReversed().map((row) => (
                         <tr key={row.date}>
                           <td>{formatShort(row.date)}</td>
                           <td>{kg(row.kg)}</td>
-                          <td>{row.change === null ? "–" : signed(row.change)}</td>
+                          <td>{row.change === null ? "–" : signed(row.change, kg(Math.abs(row.change)))}</td>
                           {estimate && <td>{row.target === null ? "–" : kg(row.target)}</td>}
                         </tr>
                       ))}
@@ -103,60 +89,117 @@ export default async function BodyPage() {
             </>
           )}
         </section>
+      </div>
 
-        <section className="section">
-          <h2>Tes awal siklus</h2>
-          {cycle ? (
-            <>
-              <p className="muted">Siklus {cycle}. Lakukan sekali sampai batas gerakan masih rapi. Bisa diubah selama siklus ini.</p>
-              <SaveForm key={cycle} action={saveTest.bind(null, cycle)} button="Simpan hasil tes">
-                <div className="fields">
-                  {TESTS.map(({ name, label }) => (
-                    <label className="field" key={name}>
-                      {label}
-                      <input name={name} inputMode="numeric" autoComplete="off" defaultValue={thisTest?.[name] ?? ""} />
-                    </label>
-                  ))}
+      <section className="section" id="tes">
+        <h2>Tes awal siklus</h2>
+        <div className="cols">
+          <div className="section">
+            <h3>Untuk apa?</h3>
+            <p>
+              Mengukur apakah badanmu makin kuat. Satu siklus panjangnya 4 minggu, jadi tes yang sama diulang tiap 4 minggu
+              lalu dibandingkan. Hasilnya juga membantu memilih versi gerakan yang pas.
+            </p>
+            <h3>Cara melakukannya</h3>
+            <ol className="steps">
+              <li>Lakukan sekali di hari pertama siklus baru, sesudah pemanasan dan sebelum latihan.</li>
+              <li>Push-up lutut, push-up, dan squat: ulangi sebanyak mungkin tanpa berhenti. Selesai begitu gerakannya mulai tidak rapi.</li>
+              <li>Plank: tahan selama mungkin, selesai begitu pinggul turun. Hitung detiknya.</li>
+              <li>Istirahat 2–3 menit di antara gerakan.</li>
+              <li>Tulis angka terakhir yang masih rapi. Kalau belum sanggup push-up, isi 0.</li>
+            </ol>
+            <h3>Cara membaca hasilnya</h3>
+            <ul className="steps">
+              <li>Naik dari siklus lalu: latihanmu berhasil, lanjutkan.</li>
+              <li>Sama atau turun: cek tidur, intake, dan hari yang bolong. Pakai versi lebih mudah kalau perlu.</li>
+            </ul>
+          </div>
+          <div className="section">
+            {cycle ? (
+              <>
+                <h3>Isi hasil siklus {cycle}</h3>
+                <p className="muted">Bisa diubah sampai {formatDate(CYCLES[cycle - 1].end)}. Sesudah itu terkunci.</p>
+                <SaveForm key={cycle} action={saveTest.bind(null, cycle)} button="Simpan hasil tes">
+                  <div className="fields">
+                    {TESTS.map(({ name, label, unit }) => (
+                      <label className="field" key={name}>
+                        {label} ({unit})
+                        <input name={name} inputMode="numeric" autoComplete="off" defaultValue={thisTest?.[name] ?? ""} />
+                      </label>
+                    ))}
+                  </div>
+                </SaveForm>
+              </>
+            ) : (
+              <p>{today < PLAN_START ? "Bisa diisi mulai siklus 1, 4 Januari 2027." : "Semua siklus sudah selesai."}</p>
+            )}
+            {tests.length > 0 && (
+              <>
+                <h3>Hasil semua siklus</h3>
+                <p className="small muted">Angka kecil adalah perubahan dari tes sebelumnya.</p>
+                <div className="scroll">
+                  <table>
+                    <thead><tr><th>Siklus</th>{TESTS.map(({ name, label }) => <th key={name}>{label}</th>)}</tr></thead>
+                    <tbody>
+                      {tests.map((test, i) => (
+                        <tr key={test.cycle}>
+                          <td>{test.cycle}</td>
+                          {TESTS.map(({ name }) => {
+                            const value = test[name];
+                            const before = tests[i - 1]?.[name];
+                            return (
+                              <td key={name}>
+                                {value ?? "–"}
+                                {value !== null && before != null && (
+                                  <span className="small muted"> {signed(value - before, String(Math.abs(value - before)))}</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-              </SaveForm>
-            </>
-          ) : (
-            <p>{today < addDays(START, 3) ? "Bisa diisi mulai siklus 1, 4 Januari 2027." : "Semua siklus sudah selesai."}</p>
-          )}
-          {tests.length > 0 && (
-            <div className="scroll">
-              <table>
-                <thead><tr><th>Siklus</th>{TESTS.map(({ name, label }) => <th key={name}>{label}</th>)}</tr></thead>
-                <tbody>
-                  {tests.map((test) => (
-                    <tr key={test.cycle}>
-                      <td>{test.cycle}</td>
-                      {TESTS.map(({ name }) => <td key={name}>{test[name] ?? "–"}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
-        <section className="section" id="data-plan">
-          <h2>Data plan</h2>
-          <p className="muted">
-            Target intake {intake ? "sudah" : "belum"} masuk, perkiraan berat {estimate ? "sudah" : "belum"} masuk.
-          </p>
-          <details open={!intake || !estimate}>
-            <summary>{intake && estimate ? "Ganti data plan" : "Masukkan data plan"}</summary>
-            <SaveForm action={savePlanData} button="Simpan data plan">
-              <label className="field">
-                Tempel seluruh isi data-untuk-web.txt dari folder panduan
-                <textarea name="text" rows={5} required />
-              </label>
-            </SaveForm>
-          </details>
-        </section>
-      </main>
-      <Nav current="/badan" />
+      <section className="section" id="data-plan">
+        <h2>Data plan</h2>
+        <div className="cols">
+          <div className="section">
+            <h3>Untuk apa?</h3>
+            <p>Mengisi angka pribadi dari plan-mu ke web ini. Dipakai di dua tempat:</p>
+            <ul className="steps">
+              <li><strong>Target intake</strong> di tab <Link href="/">Hari ini</Link>: {intake ? "sudah masuk." : "belum masuk."}</li>
+              <li><strong>Garis perkiraan</strong> di grafik berat: {estimate ? "sudah masuk." : "belum masuk."}</li>
+            </ul>
+            <p className="muted">
+              Angkanya tidak ditulis di kode karena kodenya publik. Yang kamu masukkan hanya tersimpan di database milikmu.
+            </p>
+          </div>
+          <div className="section">
+            <h3>Cara memakainya</h3>
+            <ol className="steps">
+              <li>Buka folder workout plan 2027, lalu panduan.</li>
+              <li>Pilih file data-untuk-web.txt di bawah ini, atau salin isinya.</li>
+              <li>Tekan Simpan data plan.</li>
+            </ol>
+            <p>
+              {intake && estimate
+                ? "Kamu sudah selesai. Ulangi hanya kalau angka di plan berubah."
+                : "Cukup sekali di awal. Ulangi hanya kalau angka di plan berubah."}
+            </p>
+            <details open={!intake || !estimate}>
+              <summary>{intake && estimate ? "Ganti data plan" : "Masukkan data plan"}</summary>
+              <PlanDataForm />
+            </details>
+          </div>
+        </div>
+      </section>
     </>
   );
 }
