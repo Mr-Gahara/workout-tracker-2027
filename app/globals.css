@@ -151,9 +151,6 @@ td.up, td.down { font-weight: 650; }
   border: 1px solid var(--ink-2);
   border-radius: 8px;
 }
-.decimal { display: flex; gap: 6px; }
-.decimal input { flex: 1; min-width: 0; }
-.decimal button { flex: none; width: 44px; font-size: 1.4rem; font-weight: 700; line-height: 1; background: transparent; border: 1px solid var(--ink-2); border-radius: 8px; cursor: pointer; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; align-items: end; }
 .button {
   display: block;
