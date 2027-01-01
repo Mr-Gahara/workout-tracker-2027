@@ -2,9 +2,12 @@ import { CYCLES, CYCLE_COUNT, END, daysBetween, type DayPlan } from "./plan.ts";
 
 export const NOTE_MAX = 300;
 
+/** Koma menjadi titik. "0," dan ",5" yang belum lengkap dibaca 0 dan 0,5. */
+const cleanNumber = (text: string) => text.replace(/\s/g, "").replace(",", ".").replace(/^\.(?=\d)/, "0.").replace(/(?<=\d)\.$/, "");
+
 /** Menerima "45,3" maupun "45.3". */
 export function parseWeight(text: string): number | null {
-  const clean = text.trim().replace(",", ".");
+  const clean = cleanNumber(text);
   if (!/^\d{2,3}(\.\d{1,2})?$/.test(clean)) return null;
   const value = Number(clean);
   return value >= 20 && value <= 300 ? value : null;
@@ -20,12 +23,22 @@ export function parseCount(text: string): number | null | undefined {
 /** Batas wajar untuk sekali makan, berurutan sesuai NUTRIENTS. */
 const MEAL_MAX = [5000, 500, 1000, 500, 200, 10];
 
+/** Satu angka isian makan, dibulatkan ke dua angka di belakang koma. */
+function parseAmount(text: string, max: number): number | null {
+  if (!/^\d{1,4}(\.\d+)?$/.test(text)) return null;
+  // "1.250" bisa berarti seribu lebih, jadi ditolak daripada tersimpan sebagai 1,25.
+  if (/^[1-9]\d*\.\d{3}$/.test(text) && Number(text.replace(".", "")) <= max) return null;
+  const value = Math.round(Number(text) * 100) / 100;
+  return value <= max ? value : null;
+}
+
 /** Isian satu makan. Yang kosong dihitung 0, dan null kalau semuanya kosong atau ada yang tidak wajar. */
 export function parseMeal(texts: string[]): number[] | null {
-  const clean = texts.map((text) => text.trim().replace(",", "."));
+  const clean = texts.map(cleanNumber);
   if (clean.every((text) => text === "")) return null;
-  if (!clean.every((text, i) => text === "" || (/^\d{1,4}(\.\d{1,2})?$/.test(text) && Number(text) <= MEAL_MAX[i]))) return null;
-  const values = clean.map(Number);
+  const amounts = clean.map((text, i) => (text === "" ? 0 : parseAmount(text, MEAL_MAX[i])));
+  if (amounts.includes(null)) return null;
+  const values = amounts as number[];
   const [, protein, carbs, fat] = values;
   // 1 g protein atau karbo 4 kkal, 1 g lemak 9 kkal.
   if (clean[0] === "") values[0] = Math.round(protein * 4 + carbs * 4 + fat * 9);

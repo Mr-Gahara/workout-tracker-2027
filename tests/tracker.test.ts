@@ -79,6 +79,7 @@ test("streak tetap benar setelah tahun selesai", () => {
 test("membaca angka yang diketik", () => {
   assert.equal(parseWeight("60,5"), 60.5);
   assert.equal(parseWeight(" 60.25 "), 60.25);
+  assert.equal(parseWeight("60,"), 60);
   for (const bad of ["", "abc", "5", "999", "60,555", "-60"]) assert.equal(parseWeight(bad), null);
   assert.equal(parseCount(""), null);
   assert.equal(parseCount("12"), 12);
@@ -440,6 +441,11 @@ test("jumlah makan dan isian manual", () => {
   assert.equal(parseMeal(["", "", "", "", "", ""]), null);
   assert.equal(parseMeal(["banyak", "", "", "", "", ""]), null);
   assert.equal(parseMeal(["650", "", "", "", "", "500"]), null);
+  const liters = (text: string) => parseMeal(["", "", "", "", "", text])?.[5];
+  assert.deepEqual(["0.5", "0,5", "1.5", "1,25", ",5", ".5", "1,", "0. 5", "0,125", "1,333"].map(liters), [0.5, 0.5, 1.5, 1.25, 0.5, 0.5, 1, 0.5, 0.13, 1.33]);
+  for (const bad of ["0,5,5", "0..5", ",", "-1", "10,5"]) assert.equal(liters(bad), undefined, bad);
+  // Titik ribuan tidak boleh diam-diam dibaca sebagai desimal.
+  assert.equal(parseMeal(["1.250", "", "", "", "", ""]), null);
 
   const day = { target: [3000, 140, 420, 80, 30, 3], seed: 4, fasting: false, count: 3 };
   assert.equal(dayDone({ ...day, eaten: [0, 1], entries: {} }), false);

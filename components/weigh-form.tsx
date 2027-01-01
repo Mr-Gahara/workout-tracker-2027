@@ -1,9 +1,9 @@
 "use client";
 
 import { saveWeight } from "@/app/actions";
+import { DecimalInput } from "@/components/decimal-input";
 import { useT } from "@/components/lang";
 import { SaveForm } from "@/components/save-form";
-import { decimal } from "@/lib/i18n";
 
 export function WeighForm({ date, kg }: { date: string; kg?: number }) {
   const t = useT();
@@ -11,14 +11,7 @@ export function WeighForm({ date, kg }: { date: string; kg?: number }) {
     <SaveForm action={saveWeight.bind(null, date)} button={t("Simpan berat")}>
       <label className="field">
         {t("Berat badan (kg)")}
-        <input
-          name="kg"
-          inputMode="decimal"
-          placeholder={t("contoh: 60,5")}
-          autoComplete="off"
-          required
-          defaultValue={kg === undefined ? "" : decimal(kg, t)}
-        />
+        <DecimalInput name="kg" value={kg} placeholder={t("contoh: 60,5")} required />
       </label>
     </SaveForm>
   );

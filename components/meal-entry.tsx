@@ -2,10 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { changeMealCount, deleteMeal, saveMeal, type Result } from "@/app/actions";
+import { DecimalInput } from "@/components/decimal-input";
 import { useT } from "@/components/lang";
 import { SaveForm } from "@/components/save-form";
 import { MEAL_COUNTS } from "@/lib/diet";
-import { decimal } from "@/lib/i18n";
 import { NUTRIENTS } from "@/lib/input";
 
 /** Menjalankan satu perubahan dari tombol, dengan pesan kalau gagal. */
@@ -57,7 +57,7 @@ export function MealEntry({ date, slot, entry }: Props) {
           {NUTRIENTS.map(({ name, label, unit }, i) => (
             <label className="field" key={name}>
               <span>{t(label)} ({t(unit)})</span>
-              <input name={name} inputMode="decimal" autoComplete="off" defaultValue={entry ? decimal(entry[i], t) : ""} />
+              <DecimalInput name={name} value={entry?.[i]} />
             </label>
           ))}
         </div>
