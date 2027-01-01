@@ -6,7 +6,7 @@ import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
 import { FIGURES } from "../lib/figures.ts";
 import { equivalents } from "../lib/food.ts";
 import { guideFor } from "../lib/guide.ts";
-import { estimateAt, parseCount, parseEstimate, parseIntake, parseMeal, parseWeight, targetFor } from "../lib/input.ts";
+import { estimateAt, parseCount, parseEstimate, parseIntake, parseMeal, wrongAmount, parseWeight, targetFor } from "../lib/input.ts";
 import { dayDone, dayTotal, mealPlan } from "../lib/meals.ts";
 import { CYCLES, END, MUSCLES, PHASES, PLAN_START, START, addDays, dateRange, dayName, isTestDeadline, isWeighDay, lockTime, mondayOf, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "../lib/plan.ts";
 import { INITIAL, advance, buildSteps, parseDose, shownSeconds, trainedMuscles, type Player } from "../lib/player.ts";
@@ -444,6 +444,9 @@ test("jumlah makan dan isian manual", () => {
   const liters = (text: string) => parseMeal(["", "", "", "", "", text])?.[5];
   assert.deepEqual(["0.5", "0,5", "1.5", "1,25", ",5", ".5", "1,", "0. 5", "0,125", "1,333"].map(liters), [0.5, 0.5, 1.5, 1.25, 0.5, 0.5, 1, 0.5, 0.13, 1.33]);
   for (const bad of ["0,5,5", "0..5", ",", "-1", "10,5"]) assert.equal(liters(bad), undefined, bad);
+  assert.equal(wrongAmount(["650", "", "", "0.4", "", ""]), -1);
+  assert.equal(wrongAmount(["1.250", "", "", "0.4", "", ""]), 0);
+  assert.equal(wrongAmount(["", "", "", "0,4,1", "", ""]), 3);
   // Titik ribuan tidak boleh diam-diam dibaca sebagai desimal.
   assert.equal(parseMeal(["1.250", "", "", "", "", ""]), null);
 
@@ -455,6 +458,8 @@ test("jumlah makan dan isian manual", () => {
   assert.deepEqual(dayTotal({ ...day, eaten: [0, 1, 3], entries: small }), [1300, 50, 160, 25, 8, 1.25]);
   assert.equal(dayDone({ ...day, eaten: [0, 1, 3], entries: small }), false);
   assert.equal(dayDone({ ...day, eaten: [1, 3], entries: { 1: [1500, 70, 0, 0, 0, 0], 3: [1420, 62, 0, 0, 0, 0] } }), true);
+  // Angka kecil tidak boleh hilang dibulatkan, misalnya lemak 0,4 g menjadi 0.
+  assert.deepEqual(dayTotal({ ...day, eaten: [0, 1], entries: { 0: [4, 0.1, 1.25, 0.4, 0.3, 0.1], 1: [0.5, 0.2, 0.5, 0.05, 0, 0.2] } }), [4.5, 0.3, 1.75, 0.45, 0.3, 0.3]);
   // Mencatat air saja tidak mengubah kalori dari menu.
   const water = { 0: [0, 0, 0, 0, 3, 0.5] };
   const menu = dayTotal({ ...day, eaten: [0, 1, 3], entries: {} });

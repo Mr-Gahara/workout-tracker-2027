@@ -32,13 +32,15 @@ function parseAmount(text: string, max: number): number | null {
   return value <= max ? value : null;
 }
 
+/** Nomor kolom pertama yang angkanya tidak bisa dipakai, atau -1. */
+export const wrongAmount = (texts: string[]) =>
+  texts.map(cleanNumber).findIndex((text, i) => text !== "" && parseAmount(text, MEAL_MAX[i]) === null);
+
 /** Isian satu makan. Yang kosong dihitung 0, dan null kalau semuanya kosong atau ada yang tidak wajar. */
 export function parseMeal(texts: string[]): number[] | null {
   const clean = texts.map(cleanNumber);
-  if (clean.every((text) => text === "")) return null;
-  const amounts = clean.map((text, i) => (text === "" ? 0 : parseAmount(text, MEAL_MAX[i])));
-  if (amounts.includes(null)) return null;
-  const values = amounts as number[];
+  if (clean.every((text) => text === "") || wrongAmount(texts) !== -1) return null;
+  const values = clean.map((text, i) => (text === "" ? 0 : parseAmount(text, MEAL_MAX[i])!));
   const [, protein, carbs, fat] = values;
   // 1 g protein atau karbo 4 kkal, 1 g lemak 9 kkal.
   if (clean[0] === "") values[0] = Math.round(protein * 4 + carbs * 4 + fat * 9);

@@ -1038,4 +1038,5 @@ export const EN: Record<string, string> = {
   "Sesuai jadwal makan pilihanmu": "Follows the meal schedule you chose",
   "Pagi, siang, sore, dan malam sampai selesai": "Morning, midday, afternoon, and night until done",
   "Pagi, siang, sore, dan malam sampai diisi": "Morning, midday, afternoon, and night until filled in",
+  "Belum tersimpan. Angka {label} tidak bisa dipakai: {value}. Tulis tanpa titik ribuan, misalnya 1250 atau 0,5.": "Not saved. This {label} number cannot be used: {value}. Write it without a thousands separator, for example 1250 or 0.5.",
 };

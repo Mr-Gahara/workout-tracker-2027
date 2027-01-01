@@ -5,7 +5,7 @@ import { EN } from "../lib/en.ts";
 import { EXERCISE_FIGURES, WORK_LABEL } from "../lib/exercise-figures.ts";
 import { HOW_TO, SESSIONS } from "../lib/exercises.ts";
 import { guideFor } from "../lib/guide.ts";
-import { ID, decimal, doseText, translator } from "../lib/i18n.ts";
+import { ID, decimal, doseText, translator, weightText } from "../lib/i18n.ts";
 import { mealNames } from "../lib/diet.ts";
 import { mealPlan } from "../lib/meals.ts";
 import { ITEM_LABEL, MONTH_NAMES, PHASES, PLAN_START, addDays, dateRange, dayName, fullDate, planFor } from "../lib/plan.ts";
@@ -89,6 +89,7 @@ test("menu bahasa Inggris hanya memakai teks yang sudah diterjemahkan", () => {
 test("angka, jumlah, dan tanggal mengikuti bahasa", () => {
   assert.equal(decimal(2.5, ID), "2,5");
   assert.equal(decimal(2.5, en), "2.5");
+  assert.deepEqual([60.25, 60.5, 60, 0.35].map((kg) => weightText(kg, ID)), ["60,25", "60,5", "60,0", "0,35"]);
   assert.equal(en("Mulai {n} hari lagi", { n: 1 }), "Starts in 1 day");
   assert.equal(en("Mulai {n} hari lagi", { n: 3 }), "Starts in 3 days");
   assert.equal(doseText("20–30 detik per sisi", ID), "20–30 detik per sisi");

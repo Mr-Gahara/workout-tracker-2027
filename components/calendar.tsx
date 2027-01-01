@@ -7,6 +7,7 @@ import {
 } from "@/lib/plan";
 import { dietTarget, isFasting, mealCount, mealNames, mealsEaten, slotsAt, type Diet, type Meals } from "@/lib/diet";
 import type { Intake } from "@/lib/input";
+import { decimal } from "@/lib/i18n";
 import { dayTotal, menuSeed, type Entries } from "@/lib/meals";
 import { dayStatus, type Checks, type DayStatus } from "@/lib/stats";
 
@@ -125,7 +126,7 @@ function Detail({ date, status, checked, note, intake, diet, eaten, entries, onM
           {t("Target {kcal} kkal, protein {protein} g, karbo {carbs} g, lemak {fat} g", { kcal: target[0], protein: target[1], carbs: target[2], fat: target[3] })}
         </p>
       )}
-      {total && <p className="small muted">{t("Yang masuk sekitar {kcal} kkal, protein {protein} g", { kcal: total[0], protein: total[1] })}</p>}
+      {total && <p className="small muted">{t("Yang masuk sekitar {kcal} kkal, protein {protein} g", { kcal: decimal(total[0], t), protein: decimal(total[1], t) })}</p>}
       {note && <p className="note">{note}</p>}
       <div className="pair">
         <button className="button plain" disabled={date === START} onClick={() => onMove(addDays(date, -1))}>{t("Sebelumnya")}</button>

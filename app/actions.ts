@@ -9,7 +9,7 @@ import {
   MEAL_COUNTS, calorieAdvice, dietTarget, isFasting, mealCount, mealNames, mealsEaten, rampEnd, setCalories, setFasting, setMealCount,
   slotsAt, startRamp, stopRamp, type Diet,
 } from "@/lib/diet";
-import { NOTE_MAX, NUTRIENTS, parseCount, parseEstimate, parseIntake, parseMeal, parseWeight } from "@/lib/input";
+import { NOTE_MAX, NUTRIENTS, parseCount, parseEstimate, parseIntake, parseMeal, parseWeight, wrongAmount } from "@/lib/input";
 import { dayDone, hasFood, menuSeed } from "@/lib/meals";
 import { inRange, isTestDeadline, isWeighDay, openTest, planFor, todayWib, type ItemId } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
@@ -91,7 +91,15 @@ export async function saveMeal(date: string, slot: number, _: Result | null, for
   const closed = await whyClosed(date, "intake");
   if (closed) return closed;
   if (![0, 1, 2, 3, 4].includes(slot)) return fail("Tidak ada di jadwal hari ini.");
-  const amounts = parseMeal(NUTRIENTS.map(({ name }) => String(form.get(name) ?? "")));
+  const t = await getT();
+  const texts = NUTRIENTS.map(({ name }) => String(form.get(name) ?? ""));
+  const wrong = wrongAmount(texts);
+  if (wrong !== -1) {
+    return fail("Belum tersimpan. Angka {label} tidak bisa dipakai: {value}. Tulis tanpa titik ribuan, misalnya 1250 atau 0,5.", {
+      label: t(NUTRIENTS[wrong].label).toLowerCase(), value: texts[wrong].trim().slice(0, 20),
+    });
+  }
+  const amounts = parseMeal(texts);
   if (!amounts) return fail("Isi minimal satu angka yang wajar, misalnya 650 atau 0,5.");
   await db.setEntry(date, slot, amounts);
   if (hasFood(amounts)) {

@@ -1,4 +1,4 @@
-import { ID, type Translate } from "./i18n.ts";
+import { ID, round2, type Translate } from "./i18n.ts";
 import { mealNames, mealSlots } from "./diet.ts";
 import type { Target } from "./input.ts";
 import { START, daysBetween } from "./plan.ts";
@@ -149,20 +149,22 @@ export const hasFood = (entry?: number[]) => entry !== undefined && entry.slice(
 /** Yang sudah masuk hari itu: dari isian manual, atau dari menu kalau cuma dicentang. Serat dan air hanya dari isian. */
 export function dayTotal({ target, seed, fasting, count, eaten, entries }: Day): number[] {
   const { meals } = mealPlan(target, seed, ID, fasting, count);
-  const total = [0, 0, 0, 0, 0, 0];
+  const menu = [0, 0, 0, 0, 0, 0];
+  const own = [0, 0, 0, 0, 0, 0];
   for (const { slot, kcal, protein, carbs, fat } of meals) {
     const entry = entries[slot];
     const food = hasFood(entry);
-    if (eaten.includes(slot) && !food) [kcal, protein, carbs, fat].forEach((value, i) => (total[i] += value));
+    if (eaten.includes(slot) && !food) [kcal, protein, carbs, fat].forEach((value, i) => (menu[i] += value));
     // Air dan serat boleh dicatat sebelum makannya dicentang.
-    if (entry && (eaten.includes(slot) || !food)) entry.forEach((value, i) => (total[i] += value));
+    if (entry && (eaten.includes(slot) || !food)) entry.forEach((value, i) => (own[i] += value));
   }
-  return total.map((value, i) => (i === 5 ? Math.round(value * 100) / 100 : Math.round(value)));
+  // Menu hanya perkiraan, jadi dibulatkan. Isian sendiri tetap dengan angka di belakang komanya.
+  return own.map((value, i) => round2(Math.round(menu[i]) + value));
 }
 
 /** Menurut plan, meleset 100 kkal atau 10 g protein tidak masalah. */
 export function dayDone(day: Day): boolean {
   if (!day.eaten.some((slot) => hasFood(day.entries[slot]))) return day.eaten.length === day.count;
-  const [kcal, protein] = dayTotal(day);
+  const [kcal, protein] = dayTotal(day).map(Math.round);
   return kcal >= day.target[0] - 100 && protein >= day.target[1] - 10;
 }

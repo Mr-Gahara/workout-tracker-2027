@@ -11,7 +11,7 @@ import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks, getDiet, getEstimate, getIntake, getMeals, getTests, getWeights } from "@/lib/db";
 import { calorieAdvice, caloriesAt, isFasting } from "@/lib/diet";
-import { decimal } from "@/lib/i18n";
+import { decimal, weightText } from "@/lib/i18n";
 import { NUTRIENTS, estimateAt, estimatePoints } from "@/lib/input";
 import { CYCLES, START, daysBetween, formatShort, fullDate, isWeighDay, nextWeighDay, openTest, planFor, testDeadline, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
@@ -101,8 +101,8 @@ export default async function BodyPage() {
                       {rows.toReversed().map((row) => (
                         <tr key={row.date}>
                           <td>{formatShort(row.date, t)}</td>
-                          <td>{kg(row.kg)}</td>
-                          <td>{row.change === null ? "–" : signed(row.change, kg(Math.abs(row.change)))}</td>
+                          <td>{weightText(row.kg, t)}</td>
+                          <td>{row.change === null ? "–" : signed(row.change, weightText(Math.abs(row.change), t))}</td>
                           {estimate && <td>{row.target === null ? "–" : kg(row.target)}</td>}
                         </tr>
                       ))}

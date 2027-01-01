@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/components/lang";
-import { decimal } from "@/lib/i18n";
+import { decimal, weightText } from "@/lib/i18n";
 import { END, START, addDays, daysBetween, formatShort } from "@/lib/plan";
 
 type Point = { date: string; kg: number };
@@ -81,7 +81,7 @@ export function WeightChart({ weights, estimate, today }: Props) {
           <svg
             height={HEIGHT}
             role="img"
-            aria-label={t("Grafik berat badan. Terakhir {kg} kg. Angka lengkap ada di tabel di bawah.", { kg: kg(last.kg) })}
+            aria-label={t("Grafik berat badan. Terakhir {kg} kg. Angka lengkap ada di tabel di bawah.", { kg: weightText(last.kg, t) })}
             tabIndex={0}
             onPointerMove={(event) => pick(event.clientX)}
             onPointerDown={(event) => pick(event.clientX)}
@@ -108,7 +108,7 @@ export function WeightChart({ weights, estimate, today }: Props) {
             {[last, ...(picked && picked !== last ? [picked] : [])].map((point) => (
               <circle key={point.date} cx={x(point.date)} cy={y(point.kg)} r="5" fill="var(--chart)" stroke="var(--page)" strokeWidth="2" />
             ))}
-            {!picked && <text className="value" x={x(last.date) + 10} y={y(last.kg) - 10}>{kg(last.kg)}</text>}
+            {!picked && <text className="value" x={x(last.date) + 10} y={y(last.kg) - 10}>{weightText(last.kg, t)}</text>}
           </svg>
         )}
         {picked && (
@@ -116,7 +116,7 @@ export function WeightChart({ weights, estimate, today }: Props) {
             className="tip"
             style={x(picked.date) > width / 2 ? { right: width - x(picked.date) + 10 } : { left: x(picked.date) + 10 }}
           >
-            <strong>{kg(picked.kg)} kg</strong>
+            <strong>{weightText(picked.kg, t)} kg</strong>
             <span className="muted">
               {t("Minggu")}, {formatShort(picked.date, t)}
               {picked.target !== null && <><br />{t("Perkiraan {kg} kg", { kg: kg(picked.target) })}</>}

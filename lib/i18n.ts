@@ -18,8 +18,14 @@ export const translator = (lang: Lang): Translate =>
 
 export const ID = translator("id");
 
+/** Dua angka di belakang koma, sama seperti isian yang disimpan. */
+export const round2 = (value: number) => Math.round(value * 100) / 100;
+
 /** Koma untuk bahasa Indonesia, titik untuk bahasa Inggris. */
 export const decimal = (value: number | string, t: Translate) => (t.lang === "id" ? String(value).replace(".", ",") : String(value));
+
+/** Berat seperti yang ditimbang: "60,25", "60,5", atau "60,0". */
+export const weightText = (kg: number, t: Translate) => decimal(kg.toFixed(2).replace(/0$/, ""), t);
 
 /** "20–30 detik per sisi" menjadi "20–30 seconds per side". */
 export function doseText(dose: string, t: Translate) {
