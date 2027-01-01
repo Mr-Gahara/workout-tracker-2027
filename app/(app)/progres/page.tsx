@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Bar } from "@/components/bar";
 import { Calendar } from "@/components/calendar";
+import { IntakeReport } from "@/components/intake-report";
 import { Periods } from "@/components/periods";
 import { Tabs } from "@/components/tabs";
 import { requireLogin } from "@/lib/auth";
 import { now } from "@/lib/clock";
 import { getChecks, getDiet, getEntries, getIntake, getMeals, getNotes } from "@/lib/db";
+import { isFasting } from "@/lib/diet";
+import { intakeWeek } from "@/lib/intake";
 import { ITEM_LABEL, START, todayWib } from "@/lib/plan";
 import { getT } from "@/lib/preferences";
 import { itemTallies, monthlyPeriods, overallTally, percent, streaks, weeklyPeriods } from "@/lib/stats";
@@ -59,6 +62,11 @@ export default async function ProgressPage() {
           </section>
         </div>
         </> },
+        { id: "intake", label: "Intake", content: today < START
+          ? <p className="muted">{t("Grafik muncul mulai 1 Januari 2027.")}</p>
+          : intake
+            ? <IntakeReport week={intakeWeek({ intake, diet, meals, entries, checks }, today)} today={today} fasting={isFasting(diet, today)} t={t} />
+            : <p><Link href="/badan?tab=data">{t("Masukkan target kalori dan protein dari plan")}</Link></p> },
         { id: "kalender", label: "Kalender", content: <>
         <section className="section">
           <h2>{t("Kalender")}</h2>

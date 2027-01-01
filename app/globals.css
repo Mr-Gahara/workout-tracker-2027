@@ -275,12 +275,15 @@ h4 { margin: 0; font-size: 1rem; }
 /* Grafik mingguan dan bulanan */
 .segments { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink-2); border-radius: 8px; overflow: hidden; }
 .segments.four { grid-template-columns: repeat(4, 1fr); }
+.segments.three { grid-template-columns: repeat(3, 1fr); }
 .segments button { min-height: 48px; background: transparent; border: 0; cursor: pointer; }
 .segments button:focus-visible { outline-offset: -4px; }
 .segments button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 650; }
 .columns { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
 .columns-axis { height: 194px; margin-top: 17px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.8rem; line-height: 1; color: var(--ink-2); text-align: right; }
 .columns-plot { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); padding-top: 24px; background: linear-gradient(var(--grid), var(--grid)) 0 24px / 100% 1px no-repeat, linear-gradient(var(--grid), var(--grid)) 0 114px / 100% 1px no-repeat, linear-gradient(var(--ink-2), var(--ink-2)) 0 204px / 100% 1px no-repeat; }
+/* Skala sampai 150%, dengan garis target di 100%. */
+.goal .columns-plot { grid-template-columns: repeat(7, minmax(0, 1fr)); background: linear-gradient(var(--grid), var(--grid)) 0 24px / 100% 1px no-repeat, linear-gradient(var(--ink-2), var(--ink-2)) 0 83px / 100% 2px no-repeat, linear-gradient(var(--grid), var(--grid)) 0 144px / 100% 1px no-repeat, linear-gradient(var(--ink-2), var(--ink-2)) 0 204px / 100% 1px no-repeat; }
 .column { display: block; padding: 0; background: transparent; border: 0; cursor: pointer; }
 .column-space { height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 .column-space b { font-size: 0.85rem; line-height: 20px; }
@@ -401,6 +404,8 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th, td { padding: 9px 10px 9px 0; text-align: right; border-bottom: 1px solid var(--line); }
 th { font-size: 0.9rem; font-weight: 600; color: var(--ink-2); }
 th:first-child, td:first-child { text-align: left; }
+.compare td { vertical-align: top; }
+.share { display: block; font-size: 0.85rem; line-height: 1.3; color: var(--ink-2); }
 
 @media (min-width: 600px) {
   .months { grid-template-columns: repeat(3, minmax(0, 1fr)); }

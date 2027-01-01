@@ -5,6 +5,7 @@ import { Checklist } from "@/components/checklist";
 import { Countdown } from "@/components/countdown";
 import { DietModes } from "@/components/diet-modes";
 import { FoodGuide } from "@/components/food-guide";
+import { IntakeTips } from "@/components/intake-tips";
 import { MealCount } from "@/components/meal-entry";
 import { MealPlan } from "@/components/meal-plan";
 import { MoveList } from "@/components/move-list";
@@ -17,6 +18,7 @@ import { now } from "@/lib/clock";
 import { getChecks, getDiet, getEntries, getEstimate, getIntake, getMeals, getNotes, getTests, getWeights } from "@/lib/db";
 import { calorieAdvice, caloriesAt, dietTarget, isFasting, mealCount, mealsEaten, rampEnd } from "@/lib/diet";
 import { guideFor } from "@/lib/guide";
+import { todayAdvice } from "@/lib/intake";
 import { NOTE_MAX } from "@/lib/input";
 import { dayTotal, menuSeed } from "@/lib/meals";
 import {
@@ -70,6 +72,7 @@ export default async function TodayPage() {
   const advice = calorieAdvice({ diet, weights, checks, meals, estimate, today });
   // Di sini hanya saran yang perlu tindakan. Selengkapnya ada di Badan.
   const showAdvice = ["tambah", "kurangi", "rutinkan", "dokter"].includes(advice.kind) && diet.ignored !== weights.at(-1)?.date;
+  const intakeAdvice = intake && todayAdvice({ intake, diet, meals, entries: allEntries, checks }, today);
   const checked = checks[today] ?? [];
   const missing = plan.items.filter((item) => !checked.includes(item));
   const training = plan.items.filter((item) => item !== "intake");
@@ -170,6 +173,8 @@ export default async function TodayPage() {
               <section className="section">
                 <h2>{t("Target intake hari ini")}</h2>
                 {target && <TargetList target={target} total={total} />}
+                {intakeAdvice && <IntakeTips advice={intakeAdvice} fasting={fasting} t={t} />}
+                {target && <p><Link href="/progres?tab=intake">{t("Bandingkan dengan hari sebelumnya")}</Link></p>}
                 {target && (fasting || calories !== 0) && (
                   <p className="small muted">
                     {[
