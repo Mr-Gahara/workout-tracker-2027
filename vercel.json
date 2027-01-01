@@ -1,1 +1,11 @@
-{ "framework": "nextjs", "regions": ["sin1"] }
+{
+  "framework": "nextjs",
+  "regions": ["sin1"],
+  "functions": {
+    "app/api/ingatkan/route.ts": { "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
+  "schedules": {
+    "ingatkan-menit-15": { "schedule": "15 6,18,20,21 * * *", "timezone": "Asia/Jakarta", "function": "api/ingatkan" },
+    "ingatkan-menit-45": { "schedule": "45 3,6,11,15,17,18,20,21 * * *", "timezone": "Asia/Jakarta", "function": "api/ingatkan" }
+  }
+}

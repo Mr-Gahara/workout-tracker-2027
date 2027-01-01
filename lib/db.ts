@@ -4,7 +4,9 @@ import type { ItemId } from "./plan.ts";
 import type { Checks } from "./stats.ts";
 import { NO_DIET, type Diet, type Meals } from "./diet.ts";
 import type { Entries } from "./meals.ts";
+import type { Lang } from "./i18n.ts";
 import type { Estimate, Intake } from "./input.ts";
+import { REMINDER_KINDS, type ReminderKind } from "./reminders.ts";
 
 // Dikunci supaya dua permintaan pertama tidak membuat tabel bersamaan.
 const SCHEMA = `
@@ -28,6 +30,8 @@ const SCHEMA = `
   );
   CREATE TABLE IF NOT EXISTS settings (key text PRIMARY KEY, value jsonb NOT NULL);
   CREATE TABLE IF NOT EXISTS login_failures (at timestamptz NOT NULL DEFAULT now());
+  CREATE TABLE IF NOT EXISTS push_subscriptions (endpoint text PRIMARY KEY, p256dh text NOT NULL, auth text NOT NULL, lang text NOT NULL);
+  CREATE TABLE IF NOT EXISTS reminders_sent (date date NOT NULL, reminder text NOT NULL, endpoint text NOT NULL, PRIMARY KEY (date, reminder, endpoint));
 `;
 
 const store = globalThis as unknown as { trackerPool?: Pool; trackerReady?: Promise<unknown> };
@@ -164,6 +168,43 @@ export const setIntake = (intake: Intake) => setSetting("intake", intake);
 
 export const getDiet = async (): Promise<Diet> => (await getSetting<Diet>("diet")) ?? NO_DIET;
 export const setDiet = (diet: Diet) => setSetting("diet", diet);
+
+/** Perangkat yang menerima notifikasi. */
+export type Subscription = { endpoint: string; p256dh: string; auth: string; lang: Lang };
+
+export const getSubscriptions = () => query<Subscription>("SELECT endpoint, p256dh, auth, lang FROM push_subscriptions");
+
+export async function saveSubscription({ endpoint, p256dh, auth, lang }: Subscription) {
+  await query(
+    `INSERT INTO push_subscriptions (endpoint, p256dh, auth, lang) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, lang = EXCLUDED.lang`,
+    [endpoint, p256dh, auth, lang],
+  );
+}
+
+export async function deleteSubscription(endpoint: string) {
+  await query("DELETE FROM push_subscriptions WHERE endpoint = $1", [endpoint]);
+}
+
+/** True hanya untuk yang pertama, jadi satu pengingat tidak terkirim dua kali. */
+export async function claimReminder(date: string, reminder: string, endpoint: string): Promise<boolean> {
+  await query("DELETE FROM reminders_sent WHERE date < $1", [date]);
+  const rows = await query("INSERT INTO reminders_sent (date, reminder, endpoint) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1", [date, reminder, endpoint]);
+  return rows.length > 0;
+}
+
+export const getReminderKinds = async () => (await getSetting<ReminderKind[]>("reminders")) ?? [...REMINDER_KINDS];
+export const setReminderKinds = (kinds: ReminderKind[]) => setSetting("reminders", kinds);
+
+type VapidKeys = { publicKey: string; privateKey: string };
+
+/** Kunci pengirim notifikasi. Yang sudah ada tidak pernah diganti, karena langganan lama akan mati. */
+export async function getVapid(create: () => VapidKeys): Promise<VapidKeys> {
+  const saved = await getSetting<VapidKeys>("vapid");
+  if (saved) return saved;
+  await query("INSERT INTO settings (key, value) VALUES ('vapid', $1) ON CONFLICT DO NOTHING", [JSON.stringify(create())]);
+  return (await getSetting<VapidKeys>("vapid"))!;
+}
 
 export async function countLoginFailures(): Promise<number> {
   const rows = await query<{ count: number }>(

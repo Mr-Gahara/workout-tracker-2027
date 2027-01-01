@@ -17,6 +17,7 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 - **Tes awal siklus**: setiap 4 minggu laman tes push-up, squat, dan plank terbuka sendiri. Senin sampai Sabtu bisa dilewati, dan di hari Minggu harus diisi dulu. Hasilnya dibandingkan dengan tes sebelumnya, lengkap dengan saran dari catatan latihan, makan, dan berat badan.
 - **Badan**: grafik berat, saran kalori, panduan menimbang, dan hasil semua tes.
 - **Panduan**: tips bulking dan cutting.
+- **Notifikasi**: pengingat masuk ke HP walaupun aplikasinya tertutup, untuk makan, latihan, timbang, tes, dan yang belum dicentang menjelang pukul 00.00. Yang sudah dicentang tidak diingatkan. Nyalakan di menu **Notifikasi**.
 - **Lainnya**: login dengan password, tombol ikon untuk mode terang atau gelap, pilihan bahasa Indonesia atau Inggris, sidebar menu dan tab di bawah layar, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
 
 ## Jadwal
@@ -46,6 +47,8 @@ Tabel database dibuat sendiri saat web pertama kali dibuka.
 Target intake dan perkiraan berat tidak ada di repo ini. Masukkan sekali lewat halaman **Badan**, bagian **Data plan**. Datanya hanya tersimpan di database.
 
 Takaran makanan memakai tabel Pedoman Gizi Seimbang ([Permenkes No. 41 Tahun 2014](https://peraturan.go.id/files/bn1110-2014.pdf)), kecuali serat dan ukuran piring yang berupa perkiraan.
+
+Notifikasi dikirim oleh [Vercel Schedules](https://vercel.com/docs/schedules) dari `vercel.json`, 15 menit lebih awal karena paket Hobby bisa telat sampai 15 menit. Kunci pengirimnya dibuat sendiri dan disimpan di database. Kalau jam di `lib/reminders.ts` atau `lib/meals.ts` diubah, jadwal di `vercel.json` harus ikut diubah, dan `npm test` gagal kalau belum sama.
 
 Untuk memasang di HP, buka webnya lalu pilih "Tambahkan ke layar utama" di menu browser.
 

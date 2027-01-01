@@ -11,6 +11,7 @@ const PAGES = [
   { href: "/progres", label: "Progres" },
   { href: "/badan", label: "Badan" },
   { href: "/panduan", label: "Panduan" },
+  { href: "/notifikasi", label: "Notifikasi" },
 ];
 
 function Links({ onPick }: { onPick?: () => void }) {

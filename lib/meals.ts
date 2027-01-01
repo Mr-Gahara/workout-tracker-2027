@@ -54,16 +54,21 @@ function share(slots: Slot[], key: "rice" | "side" | "oil", total: number, step:
 
 const pick = <T>(list: T[], index: number) => list[((index % list.length) + list.length) % list.length];
 
+/** Jam tiap waktu makan, berurutan sesuai nomornya. Dipakai menu dan pengingat. */
+export const mealTimes = (fasting: boolean) =>
+  fasting ? ["04.00", "18.30", "18.00", "20.30", "22.00"] : ["07.00", "12.00", "16.00", "19.00", "21.00"];
+
 /** Menu 2 sampai 5 kali makan yang mendekati target. Seed yang berbeda memberi lauk dan sayur yang berbeda. */
 export function mealPlan([kcal, protein, carbs, fat]: Target, seed: number, t: Translate = ID, fasting = false, count = 5): MealPlan {
   const names = mealNames(fasting);
-  const slot = (id: number, time: string, tempe: number, vegetable: number, fruit: number): Slot => ({
-    id, name: names[id], time, tempe, vegetable, fruit, rice: 0, side: 0, oil: 0,
+  const times = mealTimes(fasting);
+  const slot = (id: number, tempe: number, vegetable: number, fruit: number): Slot => ({
+    id, name: names[id], time: times[id], tempe, vegetable, fruit, rice: 0, side: 0, oil: 0,
   });
   // Diurutkan menurut jam. Saat puasa, sahur dan berbuka yang paling banyak.
   const all = fasting
-    ? [slot(0, "04.00", 1, 1.5, 0), slot(2, "18.00", 0, 0, 1), slot(1, "18.30", 1, 1.5, 0), slot(3, "20.30", 0, 1, 0), slot(4, "22.00", 0, 0, 1)]
-    : [slot(0, "07.00", 0, 1, 0), slot(1, "12.00", 1, 1.5, 0), slot(2, "16.00", 0, 0, 1), slot(3, "19.00", 1, 1.5, 0), slot(4, "21.00", 0, 0, 1)];
+    ? [slot(0, 1, 1.5, 0), slot(2, 0, 0, 1), slot(1, 1, 1.5, 0), slot(3, 0, 1, 0), slot(4, 0, 0, 1)]
+    : [slot(0, 0, 1, 0), slot(1, 1, 1.5, 0), slot(2, 0, 0, 1), slot(3, 1, 1.5, 0), slot(4, 0, 0, 1)];
   const used = mealSlots(fasting, count);
   const slots = all.filter(({ id }) => used.includes(id));
   const big = (fasting ? [1, 0, 3] : [1, 3, 0]).filter((id) => used.includes(id));
