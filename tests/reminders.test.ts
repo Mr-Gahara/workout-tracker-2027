@@ -34,36 +34,58 @@ test("jam pengingat dihitung dari jadwal, bukan dari waktu sampainya", () => {
   assert.equal(at("", "2027-01-05T13:00:00+07:00"), null);
 });
 
-test("pengingat sehari mengikuti jadwal dan yang sudah dikerjakan", () => {
+test("latihan diingatkan pagi, siang, sore, dan malam sampai selesai", () => {
   // Selasa: hari latihan dada, tiga kali makan.
   const day = state("2027-01-05", { tested: true });
+  const night = (more: ReminderState) => remindersAt("20.30", more, ID).map(({ body }) => body);
   assert.deepEqual(allDay(day), [
-    "06.30 Hari ini latihan dada", "07.00 Makan 1: sarapan", "12.00 Makan 2: makan siang", "19.00 Makan 3: makan malam", "21.30 Hari ini belum lengkap",
+    "06.30 Hari ini latihan dada", "07.00 Makan 1: sarapan", "12.00 Makan 2: makan siang", "12.30 Belum latihan dada",
+    "16.30 Belum latihan dada", "19.00 Makan 3: makan malam", "20.30 Hari ini belum lengkap",
   ]);
+  assert.deepEqual(night(day), ["Belum: dada, sarapan, makan siang, makan malam. Terkunci pukul 00.00 WIB."]);
   assert.deepEqual(allDay({ ...day, checked: ["dada", "intake"] }), []);
-  assert.deepEqual(titles("12.00", { ...day, meals: { "2027-01-05": [1] } }), []);
-  assert.deepEqual(allDay({ ...day, kinds: ["latihan"] }), ["06.30 Hari ini latihan dada"]);
+  assert.deepEqual(titles("12.30", { ...day, checked: ["dada"] }), []);
+  assert.deepEqual(allDay({ ...day, kinds: ["latihan"] }).length, 4);
   assert.deepEqual(allDay({ ...day, kinds: [] }), []);
-  assert.equal(allDay({ ...day, diet: setMealCount(NO_DIET, "2027-01-05", 5) }).filter((text) => text.includes("Makan")).length, 5);
-  // Rest day tidak menyebut latihan.
+  // Senin dengan kardio: yang disebut hanya yang tersisa.
+  assert.deepEqual(titles("16.30", state("2027-01-04", { tested: true, checked: ["lengan"] })), ["Belum latihan kardio"]);
+  // Rest day tidak menyebut latihan, dan di luar 2027 tidak ada pengingat.
   assert.deepEqual(titles("06.30", state("2027-01-07", { tested: true })), []);
-  assert.equal(remindersAt("21.30", state("2027-01-07", { tested: true }), ID)[0].body, "Belum: intake. Terkunci pukul 00.00 WIB.");
-  // Di luar 2027 tidak ada pengingat.
   assert.deepEqual(allDay(state("2026-12-31")), []);
   assert.deepEqual(allDay(state("2028-01-03")), []);
 });
 
-test("pengingat timbang, tes, dan puasa", () => {
-  assert.deepEqual(titles("06.30", state("2027-01-03")), ["Timbang badan dulu"]);
-  assert.deepEqual(titles("06.30", state("2027-01-03", { weighed: true })), []);
-  assert.deepEqual(titles("06.30", state("2027-01-04")), ["Hari ini latihan lengan", "Tes awal siklus 1 sudah dibuka"]);
-  assert.deepEqual(titles("06.30", state("2027-01-05")), ["Hari ini latihan dada"]);
-  assert.deepEqual(titles("06.30", state("2027-01-10")), ["Timbang badan dulu", "Hari terakhir tes awal siklus 1"]);
-  assert.equal(remindersAt("21.30", state("2027-01-10"), ID)[0].body, "Belum: intake, timbang badan, tes awal siklus. Terkunci pukul 00.00 WIB.");
+test("makan mengikuti jadwal pilihan, dan intake yang kurang cukup dicatat", () => {
+  const rest = state("2027-01-07", { tested: true });
+  assert.deepEqual(titles("12.00", { ...rest, meals: { "2027-01-07": [1] } }), []);
+  assert.deepEqual(remindersAt("20.30", { ...rest, meals: { "2027-01-07": [0, 3] } }, ID)[0].body, "Belum: makan siang. Terkunci pukul 00.00 WIB.");
+  // Semua makan tercatat tapi targetnya belum tercapai.
+  assert.deepEqual(titles("20.30", { ...rest, meals: { "2027-01-07": [0, 1, 3] } }), []);
+  const five = { ...rest, diet: setMealCount(NO_DIET, "2027-01-07", 5) };
+  assert.equal(allDay(five).filter((text) => text.includes("Makan")).length, 5);
+  // Makan yang jamnya belum tiba tidak disebut di pengingat malam.
+  assert.ok(!remindersAt("20.30", five, ID)[0].body.includes("sebelum tidur"));
+});
 
+test("timbang dan tes diulang seperti latihan", () => {
+  const only = { kinds: ["badan"] as const };
+  assert.deepEqual(allDay(state("2027-01-03", only)), [
+    "06.30 Timbang badan dulu", "12.30 Timbang badan dulu", "16.30 Timbang badan dulu", "20.30 Hari ini belum lengkap",
+  ]);
+  assert.deepEqual(allDay(state("2027-01-03", { ...only, weighed: true })), []);
+  assert.deepEqual(allDay(state("2027-01-06", only)), [
+    "06.30 Tes awal siklus 1 belum diisi", "12.30 Tes awal siklus 1 belum diisi", "16.30 Tes awal siklus 1 belum diisi", "20.30 Hari ini belum lengkap",
+  ]);
+  assert.deepEqual(allDay(state("2027-01-11", only)), []);
+  assert.deepEqual(titles("06.30", state("2027-01-10")), ["Timbang badan dulu", "Hari terakhir tes awal siklus 1"]);
+  assert.equal(remindersAt("20.30", state("2027-01-10", only), ID)[0].body, "Belum: timbang badan, tes awal siklus. Terkunci pukul 00.00 WIB.");
+  assert.equal(remindersAt("06.30", state("2027-01-04"), translator("en"))[0].title, "Today's workout: arms, cardio");
+});
+
+test("saat puasa, timbang diingatkan sebelum sahur", () => {
   const fasting = state("2027-02-14", { diet: setFasting(NO_DIET, "2027-02-08", true) });
   assert.deepEqual(allDay(fasting), [
-    "04.00 Timbang badan dulu", "04.00 Makan 1: sahur", "18.30 Makan 2: makan berbuka", "20.30 Makan 3: sesudah tarawih", "21.30 Hari ini belum lengkap",
+    "04.00 Timbang badan dulu", "04.00 Makan 1: sahur", "12.30 Timbang badan dulu", "16.30 Timbang badan dulu",
+    "18.30 Makan 2: makan berbuka", "20.30 Makan 3: sesudah tarawih", "20.30 Hari ini belum lengkap",
   ]);
-  assert.equal(remindersAt("06.30", state("2027-01-04"), translator("en"))[0].title, "Today's workout: arms");
 });

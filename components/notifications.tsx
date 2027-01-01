@@ -92,10 +92,9 @@ export function NotificationSwitch({ publicKey }: { publicKey: string }) {
 }
 
 const KINDS: { kind: ReminderKind; label: string; hint: string }[] = [
-  { kind: "makan", label: "Makan", hint: "Sesuai jam dan jumlah makan pilihanmu" },
-  { kind: "latihan", label: "Latihan", hint: "Pagi di hari latihan, sekitar pukul 06.30" },
-  { kind: "badan", label: "Timbang dan tes", hint: "Timbang tiap Minggu, tes di awal siklus" },
-  { kind: "rekap", label: "Yang belum dicentang", hint: "Sekitar pukul 21.30, sebelum harinya terkunci" },
+  { kind: "makan", label: "Makan", hint: "Sesuai jadwal makan pilihanmu" },
+  { kind: "latihan", label: "Latihan", hint: "Pagi, siang, sore, dan malam sampai selesai" },
+  { kind: "badan", label: "Timbang dan tes", hint: "Pagi, siang, sore, dan malam sampai diisi" },
 ];
 
 /** Jenis pengingat yang dikirim, berlaku untuk semua perangkat. */

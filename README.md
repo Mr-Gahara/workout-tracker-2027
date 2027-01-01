@@ -17,7 +17,7 @@ Web pribadi untuk mencatat olahraga harian sepanjang 2027.
 - **Tes awal siklus**: setiap 4 minggu laman tes push-up, squat, dan plank terbuka sendiri. Senin sampai Sabtu bisa dilewati, dan di hari Minggu harus diisi dulu. Hasilnya dibandingkan dengan tes sebelumnya, lengkap dengan saran dari catatan latihan, makan, dan berat badan.
 - **Badan**: grafik berat, saran kalori, panduan menimbang, dan hasil semua tes.
 - **Panduan**: tips bulking dan cutting.
-- **Notifikasi**: pengingat masuk ke HP walaupun aplikasinya tertutup, untuk makan, latihan, timbang, tes, dan yang belum dicentang menjelang pukul 00.00. Yang sudah dicentang tidak diingatkan. Nyalakan di menu **Notifikasi**.
+- **Notifikasi**: pengingat masuk ke HP walaupun aplikasinya tertutup, sesuai jadwal makan, dan untuk latihan, timbang, serta tes diulang pagi, siang, sore, dan malam sampai dikerjakan. Yang sudah dicatat tidak diingatkan. Nyalakan di menu **Notifikasi**.
 - **Lainnya**: login dengan password, tombol ikon untuk mode terang atau gelap, pilihan bahasa Indonesia atau Inggris, sidebar menu dan tab di bawah layar, tampilan HP dan desktop, bisa dipasang di HP, dan unduh data CSV.
 
 ## Jadwal
